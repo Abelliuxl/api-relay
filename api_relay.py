@@ -280,9 +280,11 @@ ADMIN_HTML = r"""<!doctype html>
       resize:vertical;
       font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
     }
-    table { width:100%; border-collapse:collapse; }
-    th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; vertical-align:top; }
-    th { color:var(--muted); font-weight:600; font-size:12px; }
+    table { width:100%; border-collapse:collapse; background:var(--surface); }
+    thead { background:var(--surface-variant); }
+    th, td { border-bottom:1px solid var(--outline-variant); padding:16px 20px; text-align:left; vertical-align:top; }
+    th { color:var(--text-secondary); font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:0.5px; border-bottom:2px solid var(--outline-variant); }
+    tr:hover td { background:var(--surface-variant); }
     tr:last-child td { border-bottom:0; }
     .grid { display:grid; grid-template-columns: repeat(12, 1fr); gap:8px; align-items:start; }
     .span-1 { grid-column: span 1; } .span-2 { grid-column: span 2; } .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-12 { grid-column: span 12; }
@@ -305,7 +307,7 @@ ADMIN_HTML = r"""<!doctype html>
     .hint { color:var(--muted); font-size:12px; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .ok { color:var(--ok); }
     .danger-text { color:var(--danger); }
-    .key { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; }
+    .key { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; font-size:12px; color:var(--text-secondary); }
     .status { min-height:20px; color:var(--muted); }
     label {
       display:block;
