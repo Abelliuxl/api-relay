@@ -433,6 +433,21 @@ ADMIN_HTML = r"""<!doctype html>
       margin:0 auto;
     }
 
+    @keyframes fadeIn {
+      from {
+        opacity:0;
+        transform:translateY(10px);
+      }
+      to {
+        opacity:1;
+        transform:translateY(0);
+      }
+    }
+
+    .animate-in {
+      animation:fadeIn 0.3s ease-out forwards;
+    }
+
     @media (max-width: 760px) { .grid { grid-template-columns:1fr; } .span-1,.span-2,.span-3,.span-4,.span-5,.span-6,.span-12 { grid-column:span 1; } header { align-items:flex-start; flex-direction:column; } table { display:block; overflow:auto; } }
   </style>
 </head>
@@ -862,6 +877,14 @@ ADMIN_HTML = r"""<!doctype html>
         config = await res.json();
         render();
         setStatus('保存成功。', 'ok');
+        const btn = $('save');
+        const originalText = btn.textContent;
+        btn.textContent = '已保存 ✓';
+        btn.style.background = 'var(--success)';
+        setTimeout(() => {
+          btn.textContent = originalText;
+          btn.style.background = '';
+        }, 2000);
       } catch (err) { setStatus('保存失败：' + err.message, 'danger-text'); }
     }
     $('reload').onclick = () => loadConfig().catch(err => setStatus('加载失败：' + err.message, 'danger-text'));
