@@ -292,17 +292,19 @@ ADMIN_HTML = r"""<!doctype html>
     .row:nth-child(even) { background:var(--surface-variant); }
     .row:last-child { border-bottom:0; }
     .row.toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:20px 24px; background:var(--surface-variant); border-bottom:1px solid var(--outline-variant); }
-    .config-row { border-left:4px solid var(--line); }
-    .model-row { border-left-color:var(--accent); }
-    .provider-row { border-left-color:var(--strong-line); }
+    .config-row { border-left:4px solid var(--outline-variant); transition:all 0.2s; }
+    .config-row:hover { background:var(--surface-variant); }
+    .model-row { border-left-color:var(--primary); }
+    .provider-row { border-left-color:var(--secondary); }
     details.config-row { padding:0; }
-    details.config-row > summary { list-style:none; display:grid; grid-template-columns: 20px 2fr 1.1fr 1.3fr minmax(220px, 4fr) 1fr; gap:10px; align-items:center; padding:10px 12px; cursor:pointer; }
+    details.config-row > summary { list-style:none; display:grid; grid-template-columns: 40px 2fr 1.1fr 1.3fr minmax(220px, 4fr) 1fr; gap:16px; align-items:center; padding:20px 24px; cursor:pointer; transition:background 0.2s; }
+    details.config-row > summary:hover { background:var(--surface-variant); }
     details.config-row > summary::-webkit-details-marker { display:none; }
-    details.config-row > summary::before { content:"›"; font-size:18px; color:var(--muted); transform:rotate(0deg); transition:transform .12s ease; }
+    details.config-row > summary::before { content:"›"; font-size:18px; color:var(--text-secondary); transform:rotate(0deg); transition:transform 0.3s cubic-bezier(0.4,0,0.2,1); display:flex; align-items:center; justify-content:center; width:24px; height:24px; }
     details[open].config-row > summary::before { transform:rotate(90deg); }
-    .summary-main { font-weight:600; }
-    .summary-pill { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .details-body { padding:0 12px 10px; }
+    .summary-main { font-weight:600; font-size:16px; }
+    .summary-pill { color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:14px; }
+    .details-body { padding:0 24px 24px; border-top:1px solid var(--outline-variant); }
     .muted { color:var(--muted); }
     .hint { color:var(--muted); font-size:12px; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .ok { color:var(--ok); }
