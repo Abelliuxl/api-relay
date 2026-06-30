@@ -168,10 +168,10 @@ ADMIN_HTML = r"""<!doctype html>
         --shadow-lg: 0 10px 20px rgba(0,0,0,0.4), 0 3px 6px rgba(0,0,0,0.3);
       }
     }
-    * { box-sizing: border-box; }
-    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
-    header { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(12px); }
-    h1 { margin:0; font-size:18px; }
+    * { box-sizing: border-box; margin:0; padding:0; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.6 'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; min-height:100vh; }
+    header { position:sticky; top:0; z-index:100; display:flex; align-items:center; justify-content:space-between; gap:24px; padding:20px 32px; border-bottom:1px solid var(--outline-variant); background:var(--surface); box-shadow:var(--shadow-md); }
+    h1 { margin:0; font-size:24px; font-weight:700; color:var(--primary); letter-spacing:-0.5px; }
     main { max-width:1500px; margin:0 auto; padding:18px 22px; }
     section { margin-bottom:18px; }
     h2 { margin:0 0 10px; font-size:15px; }
@@ -181,6 +181,67 @@ ADMIN_HTML = r"""<!doctype html>
     button.primary { background:var(--accent); border-color:var(--accent); color:white; }
     button.danger { color:var(--danger); }
     button.icon { min-width:32px; padding:5px 8px; font-weight:700; }
+    .btn {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      padding:12px 24px;
+      border:none;
+      border-radius:var(--radius-sm);
+      font-family:inherit;
+      font-size:14px;
+      font-weight:600;
+      cursor:pointer;
+      transition:all 0.2s cubic-bezier(0.4,0,0.2,1);
+      position:relative;
+      overflow:hidden;
+      min-height:44px;
+    }
+    .btn::after {
+      content:'';
+      position:absolute;
+      inset:0;
+      background:currentColor;
+      opacity:0;
+      transition:opacity 0.2s;
+    }
+    .btn:hover::after {
+      opacity:0.08;
+    }
+    .btn:active::after {
+      opacity:0.12;
+    }
+    .btn-primary {
+      background:var(--primary);
+      color:var(--on-primary);
+      box-shadow:var(--shadow);
+    }
+    .btn-primary:hover {
+      box-shadow:var(--shadow-md);
+      transform:translateY(-1px);
+    }
+    .btn-outline {
+      background:transparent;
+      color:var(--primary);
+      border:2px solid var(--primary);
+    }
+    .btn-outline:hover {
+      background:var(--primary-container);
+    }
+    .btn-text {
+      background:transparent;
+      color:var(--primary);
+      padding:12px 16px;
+    }
+    .btn-danger {
+      background:var(--error);
+      color:white;
+    }
+    .btn-danger:hover {
+      background:var(--error-container);
+      color:var(--error);
+    }
     input, select, textarea { width:100%; min-height:32px; border:1px solid var(--line); border-radius:6px; padding:5px 8px; background:var(--panel); color:var(--text); font:inherit; }
     textarea { min-height:52px; resize:vertical; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
     table { width:100%; border-collapse:collapse; }
@@ -222,10 +283,10 @@ ADMIN_HTML = r"""<!doctype html>
   <header>
     <h1>API Relay Admin</h1>
     <div class="toolbar">
-      <button id="showConfig">配置</button>
-      <button id="showUsage">Token 统计</button>
-      <button id="reload">刷新</button>
-      <button class="primary" id="save">保存配置</button>
+      <button id="showConfig" class="btn btn-text">配置</button>
+      <button id="showUsage" class="btn btn-text">Token 统计</button>
+      <button id="reload" class="btn btn-outline">刷新</button>
+      <button class="btn btn-primary" id="save">保存配置</button>
     </div>
   </header>
   <main>
