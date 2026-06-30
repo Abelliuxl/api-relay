@@ -76,7 +76,7 @@ ADMIN_HTML = r"""<!doctype html>
       color-scheme: light dark;
       /* ── Material Design 3 Color System ── */
       --md-primary: #6750a4;
-      --md-primary-container: #e8def8;
+      --md-primary-container: #eaddff;
       --md-on-primary: #ffffff;
       --md-on-primary-container: #21005d;
       --md-secondary: #625b71;
