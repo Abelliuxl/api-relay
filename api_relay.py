@@ -448,7 +448,35 @@ ADMIN_HTML = r"""<!doctype html>
       animation:fadeIn 0.3s ease-out forwards;
     }
 
-    @media (max-width: 760px) { .grid { grid-template-columns:1fr; } .span-1,.span-2,.span-3,.span-4,.span-5,.span-6,.span-12 { grid-column:span 1; } header { align-items:flex-start; flex-direction:column; } table { display:block; overflow:auto; } }
+    @media (max-width: 1200px) {
+      .grid-4 { grid-template-columns:repeat(2, 1fr); }
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns:1fr; }
+      .span-1,.span-2,.span-3,.span-4,.span-5,.span-6,.span-12 { grid-column:span 1; }
+      header {
+        align-items:flex-start;
+        flex-direction:column;
+        gap:16px;
+      }
+      .toolbar {
+        width:100%;
+        justify-content:flex-end;
+      }
+      table {
+        display:block;
+        overflow:auto;
+      }
+      details.config-row > summary {
+        grid-template-columns:1fr;
+        gap:12px;
+      }
+      .section-header {
+        flex-direction:column;
+        align-items:flex-start;
+      }
+    }
   </style>
 </head>
 <body>
