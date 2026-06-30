@@ -385,6 +385,54 @@ ADMIN_HTML = r"""<!doctype html>
       border:1px solid var(--outline-variant);
     }
 
+    .loading {
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      color:var(--text-secondary);
+      font-size:14px;
+    }
+
+    .loading-spinner {
+      width:20px;
+      height:20px;
+      border:2px solid var(--outline-variant);
+      border-top-color:var(--primary);
+      border-radius:50%;
+      animation:spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform:rotate(360deg);
+      }
+    }
+
+    .empty-state {
+      text-align:center;
+      padding:48px 24px;
+      color:var(--text-secondary);
+    }
+
+    .empty-state-icon {
+      font-size:48px;
+      margin-bottom:16px;
+      opacity:0.5;
+    }
+
+    .empty-state-title {
+      font-size:16px;
+      font-weight:600;
+      margin-bottom:8px;
+      color:var(--text);
+    }
+
+    .empty-state-text {
+      font-size:14px;
+      max-width:400px;
+      margin:0 auto;
+    }
+
     @media (max-width: 760px) { .grid { grid-template-columns:1fr; } .span-1,.span-2,.span-3,.span-4,.span-5,.span-6,.span-12 { grid-column:span 1; } header { align-items:flex-start; flex-direction:column; } table { display:block; overflow:auto; } }
   </style>
 </head>
