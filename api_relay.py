@@ -325,6 +325,31 @@ ADMIN_HTML = r"""<!doctype html>
     .picker-row:last-child { border-bottom:0; }
     .picker-row:hover { background:var(--row-alt); }
     .picker-value { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; }
+    .badge {
+      display:inline-flex;
+      align-items:center;
+      padding:6px 12px;
+      border-radius:20px;
+      font-size:12px;
+      font-weight:600;
+      gap:6px;
+    }
+
+    .badge-success {
+      background:var(--success-container);
+      color:var(--success);
+    }
+
+    .badge-error {
+      background:var(--error-container);
+      color:var(--error);
+    }
+
+    .badge-primary {
+      background:var(--primary-container);
+      color:var(--primary);
+    }
+
     @media (max-width: 760px) { .grid { grid-template-columns:1fr; } .span-1,.span-2,.span-3,.span-4,.span-5,.span-6,.span-12 { grid-column:span 1; } header { align-items:flex-start; flex-direction:column; } table { display:block; overflow:auto; } }
   </style>
 </head>
@@ -565,7 +590,7 @@ ADMIN_HTML = r"""<!doctype html>
         return `<details class="row config-row model-row" data-model-row="${esc(alias)}">
           <summary>
             <span class="summary-main">${esc(alias)}</span>
-            <span class="summary-pill">${m.enabled !== false ? '启用' : '停用'}</span>
+            <span class="badge ${m.enabled !== false ? 'badge-success' : 'badge-error'}">${m.enabled !== false ? '启用' : '停用'}</span>
             <span class="summary-pill">${esc(selectedProvider || '未选择上游')}</span>
             <span class="summary-pill">${esc(m.model || '未设置真实模型名')}</span>
           </summary>
