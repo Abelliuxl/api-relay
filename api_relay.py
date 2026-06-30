@@ -72,8 +72,74 @@ ADMIN_HTML = r"""<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>API Relay Admin</title>
   <style>
-    :root { color-scheme: light dark; --bg:#f3f5f8; --panel:#fff; --row:#fbfcfe; --row-alt:#f4f7fb; --text:#16181d; --muted:#687080; --line:#cfd6e2; --strong-line:#aeb8c8; --accent:#2266d8; --danger:#b42318; --ok:#16803c; }
-    @media (prefers-color-scheme: dark) { :root { --bg:#111318; --panel:#181b22; --row:#1d2129; --row-alt:#171b22; --text:#eceff4; --muted:#a4adbc; --line:#3a4250; --strong-line:#596274; --accent:#79a7ff; --danger:#ff8a80; --ok:#6fdb91; } }
+    :root {
+      color-scheme: light dark;
+      /* ── Material Design 3 Color System ── */
+      --md-primary: #6750a4;
+      --md-primary-container: #e8def8;
+      --md-on-primary: #ffffff;
+      --md-on-primary-container: #21005d;
+      --md-secondary: #625b71;
+      --md-secondary-container: #e8def8;
+      --md-error: #b3261e;
+      --md-error-container: #f9dedc;
+      --md-outline: #79747e;
+      --md-outline-variant: #cac4d0;
+      /* ── Theme Variables (backwards-compatible) ── */
+      --bg: #f5f5f5;
+      --panel: #ffffff;
+      --row: #f8f9fa;
+      --row-alt: #f1f3f5;
+      --text: #1a1a2e;
+      --muted: #6c757d;
+      --line: #cac4d0;
+      --strong-line: #79747e;
+      --accent: #6750a4;
+      --danger: #b3261e;
+      --ok: #16803c;
+      /* ── Semantic Utilities ── */
+      --success: #16803c;
+      --success-container: #d4edda;
+      --shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+      --shadow-md: 0 3px 6px rgba(0,0,0,0.15), 0 2px 4px rgba(0,0,0,0.12);
+      --shadow-lg: 0 10px 20px rgba(0,0,0,0.15), 0 3px 6px rgba(0,0,0,0.10);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --radius-xs: 4px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        /* ── Material Design 3 Dark ── */
+        --md-primary: #d0bcff;
+        --md-primary-container: #4f378b;
+        --md-on-primary: #381e72;
+        --md-on-primary-container: #eaddff;
+        --md-secondary: #ccc2dc;
+        --md-secondary-container: #4a4458;
+        --md-error: #f2b8b5;
+        --md-error-container: #8c1d18;
+        --md-outline: #938f99;
+        --md-outline-variant: #49454f;
+        /* ── Theme Variables (backwards-compatible) ── */
+        --bg: #121212;
+        --panel: #1e1e1e;
+        --row: #2d2d2d;
+        --row-alt: #252525;
+        --text: #e6e1e5;
+        --muted: #a9a9a9;
+        --line: #49454f;
+        --strong-line: #938f99;
+        --accent: #d0bcff;
+        --danger: #f2b8b5;
+        --ok: #6fdb91;
+        /* ── Semantic Utilities ── */
+        --success: #6fdb91;
+        --success-container: #0d3b1f;
+        --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.4);
+        --shadow-md: 0 3px 6px rgba(0,0,0,0.4), 0 2px 4px rgba(0,0,0,0.3);
+        --shadow-lg: 0 10px 20px rgba(0,0,0,0.4), 0 3px 6px rgba(0,0,0,0.3);
+      }
+    }
     * { box-sizing: border-box; }
     body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
     header { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(12px); }
