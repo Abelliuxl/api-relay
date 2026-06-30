@@ -178,7 +178,8 @@ ADMIN_HTML = r"""<!doctype html>
     .section-title { font-size:20px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:12px; }
     .section-title::before { content:''; width:4px; height:24px; background:var(--primary); border-radius:2px; }
     h2 { margin:0 0 10px; font-size:15px; color:var(--text); font-weight:600; }
-    .panel { background:var(--panel); border:1px solid var(--strong-line); border-radius:8px; overflow:hidden; box-shadow:0 1px 2px color-mix(in srgb, var(--line) 40%, transparent); }
+    .panel { background:var(--surface); border:1px solid var(--outline-variant); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); transition:box-shadow 0.3s cubic-bezier(0.4,0,0.2,1); }
+    .panel:hover { box-shadow:var(--shadow-md); }
     .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     button { min-height:32px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--text); padding:5px 9px; cursor:pointer; }
     button.primary { background:var(--accent); border-color:var(--accent); color:white; }
@@ -253,9 +254,10 @@ ADMIN_HTML = r"""<!doctype html>
     tr:last-child td { border-bottom:0; }
     .grid { display:grid; grid-template-columns: repeat(12, 1fr); gap:8px; align-items:start; }
     .span-1 { grid-column: span 1; } .span-2 { grid-column: span 2; } .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-12 { grid-column: span 12; }
-    .row { padding:10px 12px; border-bottom:1px solid var(--strong-line); background:var(--row); }
-    .row:nth-child(even) { background:var(--row-alt); }
+    .row { padding:20px 24px; border-bottom:1px solid var(--outline-variant); background:var(--surface); }
+    .row:nth-child(even) { background:var(--surface-variant); }
     .row:last-child { border-bottom:0; }
+    .row.toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:20px 24px; background:var(--surface-variant); border-bottom:1px solid var(--outline-variant); }
     .config-row { border-left:4px solid var(--line); }
     .model-row { border-left-color:var(--accent); }
     .provider-row { border-left-color:var(--strong-line); }
