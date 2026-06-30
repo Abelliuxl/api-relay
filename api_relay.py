@@ -172,9 +172,12 @@ ADMIN_HTML = r"""<!doctype html>
     body { margin:0; background:var(--bg); color:var(--text); font:14px/1.6 'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; min-height:100vh; }
     header { position:sticky; top:0; z-index:100; display:flex; align-items:center; justify-content:space-between; gap:24px; padding:20px 32px; border-bottom:1px solid var(--outline-variant); background:var(--surface); box-shadow:var(--shadow-md); }
     h1 { margin:0; font-size:24px; font-weight:700; color:var(--primary); letter-spacing:-0.5px; }
-    main { max-width:1500px; margin:0 auto; padding:18px 22px; }
-    section { margin-bottom:18px; }
-    h2 { margin:0 0 10px; font-size:15px; }
+    main { max-width:1400px; margin:0 auto; padding:40px 32px; }
+    section { margin-bottom:48px; }
+    .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; gap:16px; }
+    .section-title { font-size:20px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:12px; }
+    .section-title::before { content:''; width:4px; height:24px; background:var(--primary); border-radius:2px; }
+    h2 { margin:0 0 10px; font-size:15px; color:var(--text); font-weight:600; }
     .panel { background:var(--panel); border:1px solid var(--strong-line); border-radius:8px; overflow:hidden; box-shadow:0 1px 2px color-mix(in srgb, var(--line) 40%, transparent); }
     .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     button { min-height:32px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--text); padding:5px 9px; cursor:pointer; }
