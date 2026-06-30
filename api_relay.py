@@ -1,0 +1,1461 @@
+#!/usr/bin/env python3
+import argparse
+import base64
+import datetime
+import json
+import os
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+HOP_BY_HOP_HEADERS = {
+    "connection",
+    "keep-alive",
+    "proxy-authenticate",
+    "proxy-authorization",
+    "te",
+    "trailer",
+    "transfer-encoding",
+    "upgrade",
+}
+
+REQUEST_HEADERS_TO_SKIP = HOP_BY_HOP_HEADERS | {
+    "authorization",
+    "content-length",
+    "host",
+    "x-api-key",
+}
+
+UPSTREAM_HEADER_ALLOWLIST = {
+    "accept",
+    "content-type",
+    "openai-beta",
+    "anthropic-beta",
+    "anthropic-version",
+}
+
+DEFAULT_CONFIG = {
+    "client_api_keys": [],
+    "api_keys": {},
+    "default_provider": "",
+    "providers": {},
+    "models": {},
+    "model_name_presets": [],
+    "think_effort_presets": ["low", "medium", "high", "xhigh", "max"],
+    "token_usage": [],
+}
+
+MAX_TOKEN_USAGE_RECORDS = 10000
+
+TOKEN_COUNT_FIELDS = (
+    "input_tokens",
+    "output_tokens",
+    "cache_creation_input_tokens",
+    "cache_read_input_tokens",
+    "cache_tokens",
+    "total_tokens",
+)
+
+
+ADMIN_HTML = r"""<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API Relay Admin</title>
+  <style>
+    :root { color-scheme: light dark; --bg:#f3f5f8; --panel:#fff; --row:#fbfcfe; --row-alt:#f4f7fb; --text:#16181d; --muted:#687080; --line:#cfd6e2; --strong-line:#aeb8c8; --accent:#2266d8; --danger:#b42318; --ok:#16803c; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#111318; --panel:#181b22; --row:#1d2129; --row-alt:#171b22; --text:#eceff4; --muted:#a4adbc; --line:#3a4250; --strong-line:#596274; --accent:#79a7ff; --danger:#ff8a80; --ok:#6fdb91; } }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    header { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(12px); }
+    h1 { margin:0; font-size:18px; }
+    main { max-width:1500px; margin:0 auto; padding:18px 22px; }
+    section { margin-bottom:18px; }
+    h2 { margin:0 0 10px; font-size:15px; }
+    .panel { background:var(--panel); border:1px solid var(--strong-line); border-radius:8px; overflow:hidden; box-shadow:0 1px 2px color-mix(in srgb, var(--line) 40%, transparent); }
+    .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    button { min-height:32px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--text); padding:5px 9px; cursor:pointer; }
+    button.primary { background:var(--accent); border-color:var(--accent); color:white; }
+    button.danger { color:var(--danger); }
+    button.icon { min-width:32px; padding:5px 8px; font-weight:700; }
+    input, select, textarea { width:100%; min-height:32px; border:1px solid var(--line); border-radius:6px; padding:5px 8px; background:var(--panel); color:var(--text); font:inherit; }
+    textarea { min-height:52px; resize:vertical; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; vertical-align:top; }
+    th { color:var(--muted); font-weight:600; font-size:12px; }
+    tr:last-child td { border-bottom:0; }
+    .grid { display:grid; grid-template-columns: repeat(12, 1fr); gap:8px; align-items:start; }
+    .span-1 { grid-column: span 1; } .span-2 { grid-column: span 2; } .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-12 { grid-column: span 12; }
+    .row { padding:10px 12px; border-bottom:1px solid var(--strong-line); background:var(--row); }
+    .row:nth-child(even) { background:var(--row-alt); }
+    .row:last-child { border-bottom:0; }
+    .config-row { border-left:4px solid var(--line); }
+    .model-row { border-left-color:var(--accent); }
+    .provider-row { border-left-color:var(--strong-line); }
+    details.config-row { padding:0; }
+    details.config-row > summary { list-style:none; display:grid; grid-template-columns: 20px 2fr 1.1fr 1.3fr minmax(220px, 4fr) 1fr; gap:10px; align-items:center; padding:10px 12px; cursor:pointer; }
+    details.config-row > summary::-webkit-details-marker { display:none; }
+    details.config-row > summary::before { content:"›"; font-size:18px; color:var(--muted); transform:rotate(0deg); transition:transform .12s ease; }
+    details[open].config-row > summary::before { transform:rotate(90deg); }
+    .summary-main { font-weight:600; }
+    .summary-pill { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .details-body { padding:0 12px 10px; }
+    .muted { color:var(--muted); }
+    .hint { color:var(--muted); font-size:12px; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ok { color:var(--ok); }
+    .danger-text { color:var(--danger); }
+    .key { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; }
+    .status { min-height:20px; color:var(--muted); }
+    label { display:block; margin-bottom:4px; color:var(--muted); font-size:12px; }
+    .picker { position:absolute; z-index:20; max-height:260px; overflow:auto; min-width:260px; border:1px solid var(--strong-line); border-radius:8px; background:var(--panel); box-shadow:0 12px 30px color-mix(in srgb, #000 18%, transparent); }
+    .picker-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 8px; border-bottom:1px solid var(--line); cursor:pointer; }
+    .picker-row:last-child { border-bottom:0; }
+    .picker-row:hover { background:var(--row-alt); }
+    .picker-value { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; }
+    @media (max-width: 760px) { .grid { grid-template-columns:1fr; } .span-1,.span-2,.span-3,.span-4,.span-5,.span-6,.span-12 { grid-column:span 1; } header { align-items:flex-start; flex-direction:column; } table { display:block; overflow:auto; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>API Relay Admin</h1>
+    <div class="toolbar">
+      <button id="showConfig">配置</button>
+      <button id="showUsage">Token 统计</button>
+      <button id="reload">刷新</button>
+      <button class="primary" id="save">保存配置</button>
+    </div>
+  </header>
+  <main>
+    <div id="configView">
+      <section>
+        <h2>状态</h2>
+        <div class="panel row">
+          <div id="status" class="status">加载中...</div>
+          <div class="muted">OpenAI Base URL: <span id="openaiBaseUrl" class="key"></span></div>
+          <div class="muted">Anthropic Base URL: <span id="anthropicBaseUrl" class="key"></span></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>模型别名</h2>
+        <div class="panel">
+          <div class="row toolbar"><button id="addModel">新增模型</button></div>
+          <div id="models"></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>上游订阅</h2>
+        <div class="panel">
+          <div class="row toolbar">
+            <select id="providerPreset" style="max-width:260px">
+              <option value="custom">自定义</option>
+              <option value="opencode-go">opencode go</option>
+            </select>
+            <button id="addProvider">新增上游</button>
+          </div>
+          <div id="providers"></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>API Keys</h2>
+        <div class="panel">
+          <div class="row toolbar">
+            <input id="newKeyName" style="max-width:260px" placeholder="用途名称，例如 MacBook / Cherry Studio">
+            <button id="addKey">新建 API key</button>
+          </div>
+          <table>
+            <thead><tr><th>名称</th><th>Key</th><th>启用</th><th>创建时间</th><th></th></tr></thead>
+            <tbody id="keys"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div id="usageView" hidden>
+      <section>
+        <h2>Token 统计</h2>
+        <div class="panel">
+          <div class="row grid">
+            <div class="span-2"><label>API key</label><select id="usageFilterApi"></select></div>
+            <div class="span-2"><label>模型别名</label><select id="usageFilterAlias"></select></div>
+            <div class="span-2"><label>真实模型</label><select id="usageFilterUpstreamModel"></select></div>
+            <div class="span-2"><label>上游</label><select id="usageFilterProvider"></select></div>
+            <div class="span-2"><label>协议</label><select id="usageFilterProtocol"></select></div>
+            <div class="span-2"><label>聚合方式</label><select id="usageGroupBy"><option value="model_alias">模型别名</option><option value="upstream_model">真实模型</option><option value="provider">上游</option><option value="api_key_label">API key</option><option value="protocol">协议</option><option value="day">日期</option></select></div>
+          </div>
+          <div class="row" id="usageSummary"></div>
+          <table>
+            <thead><tr><th>分组</th><th>请求</th><th>输入</th><th>输出</th><th>缓存写入</th><th>缓存读取</th><th>缓存总量</th><th>总量</th></tr></thead>
+            <tbody id="usageGroups"></tbody>
+          </table>
+        </div>
+      </section>
+      <section>
+        <h2>请求明细</h2>
+        <div class="panel">
+          <table>
+            <thead><tr><th>时间</th><th>API key</th><th>模型别名</th><th>真实模型</th><th>上游</th><th>协议</th><th>状态</th><th>输入</th><th>输出</th><th>缓存写入</th><th>缓存读取</th><th>缓存总量</th><th>总量</th></tr></thead>
+            <tbody id="usageRecords"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div id="modelNamePicker" class="picker" hidden></div>
+  <datalist id="thinkFieldPresets"></datalist>
+  <datalist id="thinkEffortFieldPresets"></datalist>
+  <datalist id="thinkEffortPresets"></datalist>
+
+  <script>
+    let config = null;
+    let activeModelNameInput = null;
+    const removedModelNamePresets = new Set();
+    const ADMIN_BASE = location.pathname.endsWith('/') ? location.pathname.slice(0, -1) : location.pathname;
+    const $ = (id) => document.getElementById(id);
+    const PUBLIC_BASE = ADMIN_BASE.endsWith('/admin') ? ADMIN_BASE.slice(0, -6) : ADMIN_BASE;
+    $('openaiBaseUrl').textContent = `${location.origin}${PUBLIC_BASE}/v1`;
+    $('anthropicBaseUrl').textContent = `${location.origin}${PUBLIC_BASE}`;
+    const setStatus = (text, cls='') => { $('status').className = 'status ' + cls; $('status').textContent = text; };
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const nowId = (prefix) => prefix + '_' + Math.random().toString(16).slice(2, 8);
+    const PROVIDER_PRESETS = {
+      custom: {
+        name: () => nowId('provider'),
+        provider: { preset: 'custom', type: 'openai', transport: 'urllib', base_url: '', api_key: '', headers: {} }
+      },
+      'opencode-go': {
+        name: () => 'opencode-go',
+        provider: {
+          preset: 'opencode-go',
+          type: 'openai',
+          transport: 'curl',
+          base_url: 'https://opencode.ai/zen/go/v1',
+          api_key: '',
+          headers: {}
+        }
+      }
+    };
+    const THINK_FIELD_PRESETS = ['think', 'thinking', 'reasoning', 'enable_thinking'];
+    const THINK_EFFORT_FIELD_PRESETS = ['reasoning_effort', 'thinking_effort', 'think_effort', 'thinking.effort'];
+    const BASE_THINK_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+    const TOKEN_FIELDS = ['input_tokens', 'output_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'cache_tokens', 'total_tokens'];
+    function providerProtocolName(providerName) {
+      const type = (config.providers?.[providerName]?.type || 'openai');
+      return type === 'anthropic' ? 'Anthropic' : 'OpenAI compatible';
+    }
+    function fmtInt(value) { return Number(value || 0).toLocaleString(); }
+    function showView(name) {
+      $('configView').hidden = name !== 'config';
+      $('usageView').hidden = name !== 'usage';
+      $('save').hidden = name !== 'config';
+      if (name === 'usage') renderUsage();
+    }
+    function uniqueOptions(records, field, allLabel='全部') {
+      const values = [...new Set(records.map(item => item[field]).filter(Boolean))].sort();
+      return `<option value="">${esc(allLabel)}</option>` + values.map(value => `<option value="${esc(value)}">${esc(value)}</option>`).join('');
+    }
+    function providerOptions(selected) {
+      return Object.keys(config.providers || {}).sort().map(name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(name)}</option>`).join('');
+    }
+    function modelNamePresets() {
+      return [...new Set(config.model_name_presets || [])].sort();
+    }
+    function thinkEffortPresets() {
+      return [...new Set([...BASE_THINK_EFFORTS, ...(config.think_effort_presets || [])])];
+    }
+    function optionList(values, selected) {
+      return values.map(value => `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(value)}</option>`).join('');
+    }
+    function renderDatalists() {
+      $('thinkFieldPresets').innerHTML = THINK_FIELD_PRESETS.map(value => `<option value="${esc(value)}"></option>`).join('');
+      $('thinkEffortFieldPresets').innerHTML = THINK_EFFORT_FIELD_PRESETS.map(value => `<option value="${esc(value)}"></option>`).join('');
+      $('thinkEffortPresets').innerHTML = thinkEffortPresets().map(value => `<option value="${esc(value)}"></option>`).join('');
+    }
+    function showModelNamePicker(input) {
+      activeModelNameInput = input;
+      const picker = $('modelNamePicker');
+      const values = modelNamePresets();
+      if (!values.length) {
+        picker.hidden = true;
+        return;
+      }
+      const query = input.value || '';
+      const visible = values.filter(value => !query || value.includes(query));
+      if (!visible.length) {
+        picker.hidden = true;
+        return;
+      }
+      picker.innerHTML = visible.map(value => `
+        <div class="picker-row" data-pick-model-name="${esc(value)}">
+          <span class="picker-value">${esc(value)}</span>
+          <button class="danger icon" data-remove-model-name="${esc(value)}" title="删除">-</button>
+        </div>`).join('');
+      const rect = input.getBoundingClientRect();
+      picker.style.left = `${rect.left + window.scrollX}px`;
+      picker.style.top = `${rect.bottom + window.scrollY + 4}px`;
+      picker.style.width = `${Math.max(rect.width, 320)}px`;
+      picker.hidden = false;
+    }
+    function hideModelNamePickerSoon() {
+      setTimeout(() => { $('modelNamePicker').hidden = true; }, 160);
+    }
+    function renderKeys() {
+      const rows = Object.entries(config.api_keys || {}).sort((a,b) => (a[1].name || a[0]).localeCompare(b[1].name || b[0]));
+      $('keys').innerHTML = rows.map(([key, item]) => {
+        return `<tr>
+          <td><input data-key-name="${esc(key)}" value="${esc(item.name || '')}"></td>
+          <td class="key">${esc(key)}</td>
+          <td><input type="checkbox" data-key-enabled="${esc(key)}" ${item.enabled !== false ? 'checked' : ''}></td>
+          <td class="muted">${esc(item.created_at || '')}</td>
+          <td><button class="danger" data-delete-key="${esc(key)}">删除</button></td>
+        </tr>`;
+      }).join('');
+    }
+    function renderProviders() {
+      const names = Object.keys(config.providers || {}).sort();
+      $('providers').innerHTML = names.map(name => {
+        const p = config.providers[name] || {};
+        return `<details class="row config-row provider-row" data-provider-row="${esc(name)}">
+          <summary>
+            <span class="summary-main">${esc(name)}</span>
+            <span class="summary-pill">${esc(p.type === 'anthropic' ? 'Anthropic' : 'OpenAI compatible')}</span>
+            <span class="summary-pill">${esc(p.transport || 'urllib')}</span>
+            <span class="summary-pill">${esc(p.base_url || '未设置 Base URL')}</span>
+            <span class="summary-pill">${esc(p.preset || 'custom')}</span>
+          </summary>
+          <div class="details-body grid">
+            <div class="span-2"><label>名称</label><input data-provider-field="name" value="${esc(name)}"></div>
+            <div class="span-2"><label>协议</label><select data-provider-field="type"><option value="openai" ${p.type !== 'anthropic' ? 'selected' : ''}>OpenAI compatible</option><option value="anthropic" ${p.type === 'anthropic' ? 'selected' : ''}>Anthropic</option></select></div>
+            <div class="span-2"><label>Transport</label><select data-provider-field="transport"><option value="urllib" ${p.transport !== 'curl' ? 'selected' : ''}>urllib</option><option value="curl" ${p.transport === 'curl' ? 'selected' : ''}>curl</option></select></div>
+            <div class="span-2"><label>Preset</label><input data-provider-field="preset" value="${esc(p.preset || 'custom')}"></div>
+            <div class="span-3"><label>Base URL</label><input data-provider-field="base_url" value="${esc(p.base_url || '')}" placeholder="https://api.example.com/v1"></div>
+            <div class="span-3"><label>上游 API key</label><input data-provider-field="api_key" value="${esc(p.api_key || '')}"></div>
+            <div class="span-12"><label>额外 Headers JSON</label><textarea data-provider-field="headers">${esc(JSON.stringify(p.headers || {}, null, 2))}</textarea></div>
+            <div class="span-12 toolbar"><button class="danger" data-delete-provider="${esc(name)}">删除上游</button></div>
+          </div>
+        </details>`;
+      }).join('');
+    }
+    function renderModels() {
+      const names = Object.keys(config.models || {}).sort();
+      $('models').innerHTML = names.map(alias => {
+        const m = config.models[alias] || {};
+        const selectedProvider = m.provider || config.default_provider || '';
+        const think = m.think || {};
+        const thinkMode = think.mode || (think.enabled === true ? 'on' : 'default');
+        const thinkActive = thinkMode === 'on' || thinkMode === 'off';
+        const thinkField = think.field || 'think';
+        const thinkEffortField = think.effort_field || 'reasoning_effort';
+        const thinkEffort = think.effort || '';
+        return `<details class="row config-row model-row" data-model-row="${esc(alias)}">
+          <summary>
+            <span class="summary-main">${esc(alias)}</span>
+            <span class="summary-pill">${m.enabled !== false ? '启用' : '停用'}</span>
+            <span class="summary-pill">${esc(selectedProvider || '未选择上游')}</span>
+            <span class="summary-pill">${esc(m.model || '未设置真实模型名')}</span>
+          </summary>
+          <div class="details-body grid">
+            <div class="span-2"><label>别名</label><input data-model-field="alias" value="${esc(alias)}"></div>
+            <div class="span-2"><label>启用</label><select data-model-field="enabled"><option value="true" ${m.enabled !== false ? 'selected' : ''}>启用</option><option value="false" ${m.enabled === false ? 'selected' : ''}>停用</option></select></div>
+            <div class="span-3"><label>上游</label><select data-model-field="provider">${providerOptions(selectedProvider)}</select><div class="hint" data-model-provider-protocol>${esc(providerProtocolName(selectedProvider))}</div></div>
+            <div class="span-3"><label>真实模型名</label><input data-model-field="model" autocomplete="off" value="${esc(m.model || '')}"></div>
+            <div class="span-2"><label>Think</label><select data-model-field="think_mode"><option value="default" ${thinkMode === 'default' ? 'selected' : ''}>默认（不预送）</option><option value="on" ${thinkMode === 'on' ? 'selected' : ''}>开（发 on）</option><option value="off" ${thinkMode === 'off' ? 'selected' : ''}>关（发 off）</option></select></div>
+            <div class="span-3"><label>开关字段</label><input data-model-field="think_field" data-think-dependent list="thinkFieldPresets" placeholder="think" value="${esc(thinkField)}" ${thinkActive ? '' : 'disabled'}></div>
+            <div class="span-3"><label>Effort字段</label><input data-model-field="think_effort_field" data-think-on-dependent list="thinkEffortFieldPresets" placeholder="可空" value="${esc(thinkEffortField)}" ${thinkMode === 'on' ? '' : 'disabled'}></div>
+            <div class="span-3"><label>Effort</label><input data-model-field="think_effort" data-think-on-dependent list="thinkEffortPresets" placeholder="可空" value="${esc(thinkEffort)}" ${thinkMode === 'on' ? '' : 'disabled'}></div>
+            <div class="span-3"><label>&nbsp;</label><button class="danger" data-delete-model="${esc(alias)}">删除模型</button></div>
+          </div>
+        </details>`;
+      }).join('');
+    }
+    function filteredUsageRecords() {
+      const records = config.token_usage || [];
+      const filters = {
+        api_key_label: $('usageFilterApi')?.value || '',
+        model_alias: $('usageFilterAlias')?.value || '',
+        upstream_model: $('usageFilterUpstreamModel')?.value || '',
+        provider: $('usageFilterProvider')?.value || '',
+        protocol: $('usageFilterProtocol')?.value || ''
+      };
+      return records.filter(record => Object.entries(filters).every(([field, value]) => !value || record[field] === value));
+    }
+    function sumUsage(records) {
+      const total = {requests: records.length};
+      TOKEN_FIELDS.forEach(field => { total[field] = records.reduce((sum, record) => sum + Number(record[field] || 0), 0); });
+      return total;
+    }
+    function renderUsageFilters() {
+      const records = config.token_usage || [];
+      const current = {
+        api: $('usageFilterApi')?.value || '',
+        alias: $('usageFilterAlias')?.value || '',
+        upstreamModel: $('usageFilterUpstreamModel')?.value || '',
+        provider: $('usageFilterProvider')?.value || '',
+        protocol: $('usageFilterProtocol')?.value || ''
+      };
+      $('usageFilterApi').innerHTML = uniqueOptions(records, 'api_key_label');
+      $('usageFilterAlias').innerHTML = uniqueOptions(records, 'model_alias');
+      $('usageFilterUpstreamModel').innerHTML = uniqueOptions(records, 'upstream_model');
+      $('usageFilterProvider').innerHTML = uniqueOptions(records, 'provider');
+      $('usageFilterProtocol').innerHTML = uniqueOptions(records, 'protocol');
+      $('usageFilterApi').value = current.api;
+      $('usageFilterAlias').value = current.alias;
+      $('usageFilterUpstreamModel').value = current.upstreamModel;
+      $('usageFilterProvider').value = current.provider;
+      $('usageFilterProtocol').value = current.protocol;
+    }
+    function renderUsage() {
+      if (!config) return;
+      config.token_usage = config.token_usage || [];
+      renderUsageFilters();
+      const records = filteredUsageRecords();
+      const totals = sumUsage(records);
+      $('usageSummary').innerHTML = `
+        <div class="toolbar">
+          <span>请求 ${fmtInt(totals.requests)}</span>
+          <span>输入 ${fmtInt(totals.input_tokens)}</span>
+          <span>输出 ${fmtInt(totals.output_tokens)}</span>
+          <span>缓存写入 ${fmtInt(totals.cache_creation_input_tokens)}</span>
+          <span>缓存读取 ${fmtInt(totals.cache_read_input_tokens)}</span>
+          <span>缓存总量 ${fmtInt(totals.cache_tokens)}</span>
+          <span>总量 ${fmtInt(totals.total_tokens)}</span>
+        </div>`;
+      const groupBy = $('usageGroupBy').value || 'model_alias';
+      const groups = {};
+      records.forEach(record => {
+        const key = groupBy === 'day' ? String(record.created_at || '').slice(0, 10) : (record[groupBy] || '未记录');
+        groups[key] = groups[key] || [];
+        groups[key].push(record);
+      });
+      $('usageGroups').innerHTML = Object.entries(groups).sort((a,b) => b[1].length - a[1].length).map(([group, items]) => {
+        const t = sumUsage(items);
+        return `<tr><td>${esc(group)}</td><td>${fmtInt(t.requests)}</td><td>${fmtInt(t.input_tokens)}</td><td>${fmtInt(t.output_tokens)}</td><td>${fmtInt(t.cache_creation_input_tokens)}</td><td>${fmtInt(t.cache_read_input_tokens)}</td><td>${fmtInt(t.cache_tokens)}</td><td>${fmtInt(t.total_tokens)}</td></tr>`;
+      }).join('') || '<tr><td colspan="8" class="muted">暂无 token 记录</td></tr>';
+      $('usageRecords').innerHTML = records.slice().reverse().slice(0, 500).map(record => `
+        <tr>
+          <td class="muted">${esc(record.created_at || '')}</td>
+          <td>${esc(record.api_key_name || '')}<div class="muted key">${esc(record.api_key_masked || '')}</div></td>
+          <td>${esc(record.model_alias || '')}</td>
+          <td>${esc(record.upstream_model || '')}</td>
+          <td>${esc(record.provider || '')}</td>
+          <td>${esc(record.protocol || '')}</td>
+          <td>${esc(record.status || '')}</td>
+          <td>${fmtInt(record.input_tokens)}</td>
+          <td>${fmtInt(record.output_tokens)}</td>
+          <td>${fmtInt(record.cache_creation_input_tokens)}</td>
+          <td>${fmtInt(record.cache_read_input_tokens)}</td>
+          <td>${fmtInt(record.cache_tokens)}</td>
+          <td>${fmtInt(record.total_tokens)}</td>
+        </tr>`).join('') || '<tr><td colspan="13" class="muted">暂无 token 记录</td></tr>';
+    }
+    function render() {
+      config.api_keys = config.api_keys || {};
+      config.providers = config.providers || {};
+      config.models = config.models || {};
+      config.model_name_presets = config.model_name_presets || [];
+      config.think_effort_presets = config.think_effort_presets || [];
+      config.token_usage = config.token_usage || [];
+      renderDatalists();
+      renderKeys(); renderProviders(); renderModels();
+      if (!$('usageView').hidden) renderUsage();
+    }
+    async function loadConfig() {
+      const res = await fetch(`${ADMIN_BASE}/config`);
+      if (!res.ok) throw new Error(await res.text());
+      config = await res.json();
+      render();
+      setStatus('已加载。配置保存后立即生效。', 'ok');
+    }
+    function collectConfig() {
+      document.querySelectorAll('[data-key-name]').forEach(input => { config.api_keys[input.dataset.keyName].name = input.value.trim(); });
+      document.querySelectorAll('[data-key-enabled]').forEach(input => { config.api_keys[input.dataset.keyEnabled].enabled = input.checked; });
+
+      const providers = {};
+      document.querySelectorAll('[data-provider-row]').forEach(row => {
+        const oldName = row.dataset.providerRow;
+        const name = row.querySelector('[data-provider-field="name"]').value.trim();
+        if (!name) return;
+        let headers = {};
+        const rawHeaders = row.querySelector('[data-provider-field="headers"]').value.trim();
+        if (rawHeaders) headers = JSON.parse(rawHeaders);
+        providers[name] = {
+          preset: row.querySelector('[data-provider-field="preset"]').value.trim() || 'custom',
+          type: row.querySelector('[data-provider-field="type"]').value,
+          transport: row.querySelector('[data-provider-field="transport"]').value,
+          base_url: row.querySelector('[data-provider-field="base_url"]').value.trim(),
+          api_key: row.querySelector('[data-provider-field="api_key"]').value.trim(),
+          headers
+        };
+        if (config.default_provider === oldName) config.default_provider = name;
+      });
+      config.providers = providers;
+      if (!config.default_provider || !config.providers[config.default_provider]) config.default_provider = Object.keys(config.providers)[0] || '';
+
+      const models = {};
+      const modelNamePresets = [...(config.model_name_presets || [])];
+      const thinkEffortPresetsNext = [...thinkEffortPresets()];
+      document.querySelectorAll('[data-model-row]').forEach(row => {
+        const alias = row.querySelector('[data-model-field="alias"]').value.trim();
+        if (!alias) return;
+        const modelName = row.querySelector('[data-model-field="model"]').value.trim();
+        const thinkMode = row.querySelector('[data-model-field="think_mode"]').value;
+        const thinkEffort = row.querySelector('[data-model-field="think_effort"]').value.trim();
+        if (modelName && !removedModelNamePresets.has(modelName) && !modelNamePresets.includes(modelName)) modelNamePresets.push(modelName);
+        if (thinkMode === 'on' && thinkEffort && !thinkEffortPresetsNext.includes(thinkEffort)) thinkEffortPresetsNext.push(thinkEffort);
+        models[alias] = {
+          enabled: row.querySelector('[data-model-field="enabled"]').value === 'true',
+          provider: row.querySelector('[data-model-field="provider"]').value,
+          model: modelName,
+          think: {
+            mode: thinkMode,
+            field: row.querySelector('[data-model-field="think_field"]').value.trim() || 'think',
+            on_value: 'on',
+            off_value: 'off',
+            effort_field: row.querySelector('[data-model-field="think_effort_field"]').value.trim() || 'reasoning_effort',
+            effort: thinkEffort
+          }
+        };
+      });
+      config.models = models;
+      config.model_name_presets = modelNamePresets;
+      config.think_effort_presets = thinkEffortPresetsNext;
+      return config;
+    }
+    async function saveConfig() {
+      try {
+        const next = collectConfig();
+        const res = await fetch(`${ADMIN_BASE}/config`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(next) });
+        if (!res.ok) throw new Error(await res.text());
+        config = await res.json();
+        render();
+        setStatus('保存成功。', 'ok');
+      } catch (err) { setStatus('保存失败：' + err.message, 'danger-text'); }
+    }
+    $('reload').onclick = () => loadConfig().catch(err => setStatus('加载失败：' + err.message, 'danger-text'));
+    $('save').onclick = saveConfig;
+    $('showConfig').onclick = () => showView('config');
+    $('showUsage').onclick = () => showView('usage');
+    $('addKey').onclick = async () => {
+      const name = $('newKeyName').value.trim() || '未命名';
+      const res = await fetch(`${ADMIN_BASE}/api-keys`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name}) });
+      if (!res.ok) return setStatus('新建失败：' + await res.text(), 'danger-text');
+      config = await res.json(); $('newKeyName').value = ''; render(); setStatus('新 key 已创建。', 'ok');
+    };
+    $('addProvider').onclick = () => {
+      const presetKey = $('providerPreset').value || 'custom';
+      const preset = PROVIDER_PRESETS[presetKey] || PROVIDER_PRESETS.custom;
+      let name = preset.name();
+      if (config.providers[name]) name = `${name}-${Math.random().toString(16).slice(2, 6)}`;
+      config.providers[name] = JSON.parse(JSON.stringify(preset.provider));
+      if (!config.default_provider) config.default_provider = name;
+      render();
+      setStatus(`已新增上游：${name}。填入 API key 后点击保存配置。`, 'ok');
+    };
+    $('addModel').onclick = () => { config.models[nowId('model')] = {enabled:true, provider:config.default_provider || Object.keys(config.providers)[0] || '', model:''}; render(); };
+    document.addEventListener('click', async (event) => {
+      const pickedModelName = event.target.closest('[data-pick-model-name]')?.dataset.pickModelName;
+      const removeModelName = event.target.dataset.removeModelName;
+      if (removeModelName) {
+        event.stopPropagation();
+        removedModelNamePresets.add(removeModelName);
+        config.model_name_presets = (config.model_name_presets || []).filter(value => value !== removeModelName);
+        if (activeModelNameInput) showModelNamePicker(activeModelNameInput);
+        setStatus('已从候选列表移除，点击保存配置后生效。', 'ok');
+        return;
+      }
+      if (pickedModelName && activeModelNameInput) {
+        activeModelNameInput.value = pickedModelName;
+        $('modelNamePicker').hidden = true;
+        return;
+      }
+      const key = event.target.dataset.deleteKey;
+      const provider = event.target.dataset.deleteProvider;
+      const model = event.target.dataset.deleteModel;
+      if (key && confirm('删除这个 API key？')) {
+        const res = await fetch(`${ADMIN_BASE}/api-keys/delete`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({key}) });
+        config = await res.json(); render(); setStatus('已删除 key。', 'ok');
+      }
+      if (provider && confirm('删除这个上游？')) { delete config.providers[provider]; render(); }
+      if (model && confirm('删除这个模型别名？')) { delete config.models[model]; render(); setStatus('已删除模型，点击保存配置后生效。', 'ok'); }
+    });
+    document.addEventListener('change', (event) => {
+      if (event.target.dataset.modelField === 'provider') {
+        const protocol = event.target.closest('[data-model-row]')?.querySelector('[data-model-provider-protocol]');
+        if (protocol) protocol.textContent = `协议跟随上游：${providerProtocolName(event.target.value)}`;
+      }
+      if (event.target.dataset.modelField === 'think_mode') {
+        const mode = event.target.value;
+        event.target.closest('[data-model-row]')?.querySelectorAll('[data-think-dependent]').forEach(input => { input.disabled = mode === 'default'; });
+        event.target.closest('[data-model-row]')?.querySelectorAll('[data-think-on-dependent]').forEach(input => { input.disabled = mode !== 'on'; });
+      }
+      if (event.target.id?.startsWith('usageFilter') || event.target.id === 'usageGroupBy') renderUsage();
+    });
+    document.addEventListener('focusin', (event) => {
+      if (event.target.dataset.modelField === 'model') showModelNamePicker(event.target);
+    });
+    document.addEventListener('focusout', (event) => {
+      if (event.target.dataset.modelField === 'model') hideModelNamePickerSoon();
+    });
+    document.addEventListener('input', (event) => {
+      if (event.target.dataset.modelField === 'model') showModelNamePicker(event.target);
+    });
+    $('modelNamePicker').addEventListener('mousedown', (event) => event.preventDefault());
+    loadConfig().catch(err => setStatus('加载失败：' + err.message, 'danger-text'));
+  </script>
+</body>
+</html>
+"""
+
+
+def utc_now():
+    return datetime.datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+
+
+def json_bytes(payload):
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+def normalize_base_url(base_url):
+    return (base_url or "").rstrip("/")
+
+
+def target_url_for(base_url, request_path):
+    base = normalize_base_url(base_url)
+    base_path = urllib.parse.urlsplit(base).path.rstrip("/")
+    parsed_path = urllib.parse.urlsplit(request_path)
+    path = parsed_path.path
+    if path.startswith("/anthropic/"):
+        path = path[len("/anthropic"):]
+    query = ("?" + parsed_path.query) if parsed_path.query else ""
+
+    if path.startswith("/v1/") and base_path.endswith("/v1"):
+        return base + path[3:] + query
+    if path == "/v1" and base_path.endswith("/v1"):
+        return base + query
+    return base + path + query
+
+
+def bearer_token(header_value):
+    if not header_value:
+        return ""
+    parts = header_value.strip().split(None, 1)
+    if len(parts) == 2 and parts[0].lower() == "bearer":
+        return parts[1].strip()
+    return ""
+
+
+def mask_api_key(api_key):
+    if not api_key:
+        return ""
+    if len(api_key) <= 12:
+        return api_key[:3] + "..." + api_key[-3:]
+    return api_key[:10] + "..." + api_key[-6:]
+
+
+def public_model_entry(model_id):
+    now = int(time.time())
+    return {
+        "id": model_id,
+        "object": "model",
+        "created": now,
+        "owned_by": "api-relay",
+    }
+
+
+def default_usage():
+    return {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_tokens": 0,
+        "total_tokens": 0,
+    }
+
+
+def normalize_api_key_record(name, enabled=True):
+    return {
+        "name": name,
+        "enabled": enabled,
+        "created_at": utc_now(),
+    }
+
+
+def unique_strings(values):
+    seen = set()
+    result = []
+    for value in values:
+        if not isinstance(value, str) or not value:
+            continue
+        if value in seen:
+            continue
+        seen.add(value)
+        result.append(value)
+    return result
+
+
+def normalize_config(raw):
+    config = dict(DEFAULT_CONFIG)
+    config.update(raw or {})
+    has_model_name_presets = isinstance(raw, dict) and "model_name_presets" in raw
+    config["providers"] = config.get("providers") or {}
+    config["models"] = config.get("models") or {}
+    config["api_keys"] = config.get("api_keys") or {}
+    config["model_name_presets"] = unique_strings(config.get("model_name_presets") or [])
+    config["think_effort_presets"] = unique_strings(config.get("think_effort_presets") or DEFAULT_CONFIG["think_effort_presets"])
+    token_usage = config.get("token_usage") if isinstance(config.get("token_usage"), list) else []
+    normalized_usage = []
+    for item in token_usage[-MAX_TOKEN_USAGE_RECORDS:]:
+        if not isinstance(item, dict):
+            continue
+        record = dict(item)
+        record.setdefault("id", secrets.token_hex(12))
+        record.setdefault("created_at", utc_now())
+        record.setdefault("api_key", "")
+        record.setdefault("api_key_name", "")
+        record.setdefault("api_key_masked", mask_api_key(record.get("api_key", "")))
+        record.setdefault("api_key_label", ((record.get("api_key_name") or "unnamed") + " (" + record.get("api_key_masked", "") + ")").strip())
+        record.setdefault("model_alias", "")
+        record.setdefault("upstream_model", "")
+        record.setdefault("provider", "")
+        record.setdefault("provider_type", "")
+        record.setdefault("provider_base_url", "")
+        record.setdefault("protocol", "")
+        record.setdefault("status", "")
+        record.setdefault("request_path", "")
+        for field in TOKEN_COUNT_FIELDS:
+            record[field] = int(record.get(field, 0) or 0)
+        normalized_usage.append(record)
+    config["token_usage"] = normalized_usage
+
+    legacy_keys = [key for key in config.get("client_api_keys", []) if key]
+    for index, key in enumerate(legacy_keys, start=1):
+        config["api_keys"].setdefault(key, normalize_api_key_record(f"legacy-{index}"))
+
+    for key, record in list(config["api_keys"].items()):
+        if not isinstance(record, dict):
+            record = normalize_api_key_record(str(record or "unnamed"))
+        record.setdefault("name", "unnamed")
+        record.setdefault("enabled", True)
+        record.setdefault("created_at", utc_now())
+        record.pop("usage", None)
+        config["api_keys"][key] = record
+
+    for provider in config["providers"].values():
+        provider.setdefault("preset", "custom")
+        provider.setdefault("type", "openai")
+        provider.setdefault("transport", "urllib")
+        provider.setdefault("headers", {})
+
+    for model in config["models"].values():
+        model.setdefault("enabled", True)
+        model.pop("protocol", None)
+        if model.get("model") and not has_model_name_presets:
+            config["model_name_presets"] = unique_strings(config["model_name_presets"] + [model.get("model")])
+        think = model.get("think") if isinstance(model.get("think"), dict) else {}
+        mode = str(think.get("mode") or "").strip()
+        if mode not in {"default", "on", "off"}:
+            mode = "on" if think.get("enabled") is True else "default"
+        legacy_enabled = "enabled" in think
+        effort_field = str(think.get("effort_field") or "").strip()
+        if not effort_field and legacy_enabled and think.get("enabled") is True:
+            effort_field = str(think.get("field") or "reasoning_effort").strip()
+        think = {
+            "mode": mode,
+            "field": str(think.get("field") or "think").strip() or "think",
+            "on_value": str(think.get("on_value") or "on").strip() or "on",
+            "off_value": str(think.get("off_value") or "off").strip() or "off",
+            "effort_field": effort_field or "reasoning_effort",
+            "effort": str(think.get("effort") or "").strip(),
+        }
+        if think["mode"] == "on" and think["effort"]:
+            config["think_effort_presets"] = unique_strings(config["think_effort_presets"] + [think["effort"]])
+        model["think"] = think
+
+    config["client_api_keys"] = list(config["api_keys"].keys())
+    return config
+
+
+def _provider_type(config, provider_name):
+    provider = (config.get("providers") or {}).get(provider_name or "")
+    return (provider or {}).get("type", "openai")
+
+
+def load_config(path):
+    with open(path, "r", encoding="utf-8") as handle:
+        return normalize_config(json.load(handle))
+
+
+def write_config(path, config):
+    normalized = normalize_config(config)
+    directory = os.path.dirname(os.path.abspath(path)) or "."
+    fd, temp_path = tempfile.mkstemp(prefix=".config.", suffix=".json", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(normalized, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+        os.replace(temp_path, path)
+    finally:
+        if os.path.exists(temp_path):
+            os.unlink(temp_path)
+    return normalized
+
+
+def extract_usage(protocol, body, content_type):
+    if not body:
+        return default_usage()
+    usage = {}
+    text = body.decode("utf-8", errors="ignore")
+    candidates = []
+    if "text/event-stream" in (content_type or ""):
+        for line in text.splitlines():
+            line = line.strip()
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if not data or data == "[DONE]":
+                continue
+            try:
+                candidates.append(json.loads(data))
+            except json.JSONDecodeError:
+                pass
+    else:
+        try:
+            candidates.append(json.loads(text))
+        except json.JSONDecodeError:
+            return default_usage()
+
+    for payload in candidates:
+        candidate = payload.get("usage") if isinstance(payload, dict) else None
+        if not isinstance(candidate, dict):
+            continue
+        if protocol == "anthropic":
+            input_tokens = candidate.get("input_tokens", 0) or 0
+            output_tokens = candidate.get("output_tokens", 0) or 0
+            cache_creation_input_tokens = candidate.get("cache_creation_input_tokens", 0) or 0
+            cache_read_input_tokens = candidate.get("cache_read_input_tokens", 0) or 0
+            cache_tokens = cache_creation_input_tokens + cache_read_input_tokens
+            total_tokens = input_tokens + output_tokens + cache_tokens
+        else:
+            input_tokens = candidate.get("prompt_tokens", candidate.get("input_tokens", 0)) or 0
+            output_tokens = candidate.get("completion_tokens", candidate.get("output_tokens", 0)) or 0
+            prompt_details = candidate.get("prompt_tokens_details") if isinstance(candidate.get("prompt_tokens_details"), dict) else {}
+            cache_creation_input_tokens = prompt_details.get("cache_creation_tokens", prompt_details.get("cache_creation_input_tokens", 0)) or 0
+            cache_read_input_tokens = prompt_details.get("cached_tokens", prompt_details.get("cache_read_input_tokens", 0)) or 0
+            cache_tokens = cache_creation_input_tokens + cache_read_input_tokens
+            total_tokens = candidate.get("total_tokens", input_tokens + output_tokens) or 0
+        usage = {
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "cache_creation_input_tokens": cache_creation_input_tokens,
+            "cache_read_input_tokens": cache_read_input_tokens,
+            "cache_tokens": cache_tokens,
+            "total_tokens": total_tokens,
+        }
+    base_usage = default_usage()
+    base_usage.update({k: usage.get(k, base_usage[k]) for k in base_usage})
+    return base_usage
+
+
+def request_protocol(path):
+    parsed_path = urllib.parse.urlsplit(path).path
+    if parsed_path.startswith("/anthropic/") or parsed_path == "/v1/messages":
+        return "anthropic"
+    return "openai"
+
+
+def summarize_payload(payload):
+    if not isinstance(payload, dict):
+        return {}
+    summary = {
+        "keys": sorted(payload.keys()),
+        "model": payload.get("model"),
+        "stream": payload.get("stream"),
+    }
+    for key in (
+        "max_tokens",
+        "max_completion_tokens",
+        "temperature",
+        "top_p",
+        "presence_penalty",
+        "frequency_penalty",
+        "n",
+    ):
+        if key in payload:
+            value = payload.get(key)
+            summary[key] = {"type": type(value).__name__, "value": value}
+    messages = payload.get("messages")
+    if isinstance(messages, list):
+        roles = []
+        content_shapes = []
+        for message in messages[-8:]:
+            if not isinstance(message, dict):
+                roles.append(type(message).__name__)
+                content_shapes.append(type(message).__name__)
+                continue
+            roles.append(message.get("role"))
+            content = message.get("content")
+            if isinstance(content, str):
+                content_shapes.append({"type": "str", "len": len(content)})
+            elif isinstance(content, list):
+                content_shapes.append({
+                    "type": "list",
+                    "len": len(content),
+                    "item_types": [
+                        item.get("type") if isinstance(item, dict) else type(item).__name__
+                        for item in content[:5]
+                    ],
+                })
+            elif content is None:
+                content_shapes.append({"type": "none"})
+            else:
+                content_shapes.append({"type": type(content).__name__})
+        summary["message_count"] = len(messages)
+        summary["last_roles"] = roles
+        summary["last_content_shapes"] = content_shapes
+    tools = payload.get("tools")
+    if isinstance(tools, list):
+        summary["tools_count"] = len(tools)
+    return summary
+
+
+def set_payload_field(payload, field_path, value):
+    parts = [part for part in str(field_path or "").split(".") if part]
+    if not parts:
+        return
+    target = payload
+    for part in parts[:-1]:
+        existing = target.get(part)
+        if not isinstance(existing, dict):
+            existing = {}
+            target[part] = existing
+        target = existing
+    target[parts[-1]] = value
+
+
+def apply_model_request_settings(payload, model_route):
+    if not isinstance(payload, dict) or not isinstance(model_route, dict):
+        return
+    think = model_route.get("think") if isinstance(model_route.get("think"), dict) else {}
+    mode = str(think.get("mode") or "").strip()
+    if mode not in {"on", "off"}:
+        if think.get("enabled") is True:
+            mode = "on"
+        else:
+            return
+    field = str(think.get("field") or "think").strip()
+    if not field:
+        return
+    raw_value = think.get("on_value") if mode == "on" else think.get("off_value")
+    value = str(raw_value or "").strip() or ("on" if mode == "on" else "off")
+    set_payload_field(payload, field, value)
+
+    if mode != "on":
+        return
+    effort_field = str(think.get("effort_field") or "reasoning_effort").strip()
+    effort = str(think.get("effort") or "").strip()
+    if not effort_field or not effort:
+        return
+    set_payload_field(payload, effort_field, effort)
+
+
+def parse_curl_response(raw):
+    normalized = raw.replace(b"\r\n", b"\n")
+    position = 0
+    header_blob = b""
+    while normalized[position:].startswith(b"HTTP/"):
+        header_end = normalized.find(b"\n\n", position)
+        if header_end < 0:
+            return 502, {}, raw
+        header_blob = normalized[position:header_end]
+        position = header_end + 2
+    body = normalized[position:]
+    lines = header_blob.decode("iso-8859-1", errors="replace").split("\n")
+    status = 502
+    headers = {}
+    if lines and lines[0].startswith("HTTP/"):
+        parts = lines[0].split()
+        if len(parts) >= 2 and parts[1].isdigit():
+            status = int(parts[1])
+    for line in lines[1:]:
+        if ":" not in line:
+            continue
+        name, value = line.split(":", 1)
+        headers[name.strip()] = value.strip()
+    return status, headers, body
+
+
+def parse_curl_header_block(header_blob):
+    lines = header_blob.replace(b"\r\n", b"\n").decode("iso-8859-1", errors="replace").split("\n")
+    status = 502
+    headers = {}
+    if lines and lines[0].startswith("HTTP/"):
+        parts = lines[0].split()
+        if len(parts) >= 2 and parts[1].isdigit():
+            status = int(parts[1])
+    for line in lines[1:]:
+        if ":" not in line:
+            continue
+        name, value = line.split(":", 1)
+        headers[name.strip()] = value.strip()
+    return status, headers
+
+
+class ApiRelayHandler(BaseHTTPRequestHandler):
+    server_version = "api-relay/2.0"
+
+    def log_message(self, fmt, *args):
+        sys.stderr.write("%s - - [%s] %s\n" % (
+            self.address_string(),
+            self.log_date_time_string(),
+            fmt % args,
+        ))
+
+    @property
+    def config(self):
+        return load_config(self.server.config_path)
+
+    def send_json(self, status, payload):
+        body = json_bytes(payload)
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.add_cors_headers()
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_html(self, status, html):
+        body = html.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def add_cors_headers(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-API-Key, Anthropic-Version, Anthropic-Beta")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.add_cors_headers()
+        self.end_headers()
+
+    def do_GET(self):
+        path = urllib.parse.urlsplit(self.path).path
+        if path in {"/admin", "/admin/"}:
+            if not self.is_admin_authorized():
+                return
+            self.send_html(200, ADMIN_HTML)
+            return
+        if path == "/admin/config":
+            if not self.is_admin_authorized():
+                return
+            self.send_json(200, self.config)
+            return
+        if path in {"/health", "/v1/health"}:
+            self.send_json(200, {"ok": True})
+            return
+        if path == "/v1/models":
+            api_key = self.authorize_api_key()
+            if not api_key:
+                return
+            config = self.config
+            model_ids = sorted(
+                name for name, model in config["models"].items()
+                if model.get("enabled", True)
+                and _provider_type(config, model.get("provider") or config.get("default_provider")) == "openai"
+            )
+            self.send_json(200, {"object": "list", "data": [public_model_entry(model_id) for model_id in model_ids]})
+            return
+        self.proxy_request()
+
+    def do_POST(self):
+        path = urllib.parse.urlsplit(self.path).path
+        if path == "/admin/config":
+            if not self.is_admin_authorized():
+                return
+            try:
+                config = json.loads(self.read_body().decode("utf-8"))
+                self.send_json(200, write_config(self.server.config_path, config))
+            except Exception as error:
+                self.send_json(400, {"error": str(error)})
+            return
+        if path == "/admin/api-keys":
+            if not self.is_admin_authorized():
+                return
+            payload = self.read_json_body(default={})
+            config = self.config
+            key = "sk-relay_" + secrets.token_hex(24)
+            config["api_keys"][key] = normalize_api_key_record((payload.get("name") or "unnamed").strip())
+            self.send_json(200, write_config(self.server.config_path, config))
+            return
+        if path == "/admin/api-keys/delete":
+            if not self.is_admin_authorized():
+                return
+            payload = self.read_json_body(default={})
+            config = self.config
+            config["api_keys"].pop(payload.get("key", ""), None)
+            self.send_json(200, write_config(self.server.config_path, config))
+            return
+        self.proxy_request()
+
+    def is_admin_authorized(self):
+        expected = "Basic " + base64.b64encode(
+            f"{self.server.admin_user}:{self.server.admin_password}".encode("utf-8")
+        ).decode("ascii")
+        supplied = self.headers.get("Authorization", "")
+        if secrets.compare_digest(supplied, expected):
+            return True
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Basic realm="API Relay Admin"')
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(b"Authentication required.")
+        return False
+
+    def supplied_api_key(self):
+        return (
+            bearer_token(self.headers.get("Authorization"))
+            or self.headers.get("X-API-Key", "").strip()
+            or self.headers.get("x-api-key", "").strip()
+        )
+
+    def authorize_api_key(self):
+        config = self.config
+        api_keys = config.get("api_keys") or {}
+        if not api_keys:
+            self.send_json(500, {"error": {"message": "Relay has no API keys configured."}})
+            return ""
+
+        supplied = self.supplied_api_key()
+        for key, record in api_keys.items():
+            if supplied and secrets.compare_digest(supplied, key) and record.get("enabled", True):
+                return key
+
+        self.send_json(401, {"error": {"message": "Invalid API key."}})
+        return ""
+
+    def read_body(self):
+        content_length = int(self.headers.get("Content-Length", "0") or "0")
+        if content_length <= 0:
+            return b""
+        return self.rfile.read(content_length)
+
+    def read_json_body(self, default=None):
+        body = self.read_body()
+        if not body:
+            return default
+        return json.loads(body.decode("utf-8"))
+
+    def resolve_route(self, config, payload, protocol):
+        model_name = payload.get("model") if isinstance(payload, dict) else None
+        model_route = config["models"].get(model_name) if model_name else None
+        if model_route:
+            if not model_route.get("enabled", True):
+                raise ValueError(f"Model {model_name!r} is disabled.")
+            provider_name = model_route.get("provider") or config.get("default_provider")
+            upstream_model = model_route.get("model") or model_name
+        else:
+            provider_name = config.get("default_provider")
+            upstream_model = model_name
+
+        provider = config["providers"].get(provider_name) if provider_name else None
+        if not provider:
+            raise ValueError(f"No provider configured for model {model_name!r}.")
+        if not provider.get("base_url"):
+            raise ValueError(f"Provider {provider_name!r} has no base_url.")
+
+        provider_type = provider.get("type", "openai")
+        if provider_type != protocol:
+            raise ValueError(f"Provider {provider_name!r} is {provider_type}, not {protocol}.")
+
+        return provider_name, provider, upstream_model
+
+    def build_upstream_headers(self, provider, body, protocol):
+        headers = {}
+        for name, value in self.headers.items():
+            lower = name.lower()
+            if lower in REQUEST_HEADERS_TO_SKIP or lower not in UPSTREAM_HEADER_ALLOWLIST:
+                continue
+            if body and lower == "content-type":
+                continue
+            headers[name] = value
+
+        headers.setdefault("Accept", "application/json, text/event-stream")
+        if body:
+            headers["Content-Type"] = "application/json"
+            headers["Content-Length"] = str(len(body))
+        if provider.get("api_key"):
+            if protocol == "anthropic":
+                headers["x-api-key"] = provider["api_key"]
+                headers.setdefault("anthropic-version", self.headers.get("anthropic-version", "2023-06-01"))
+            else:
+                headers["Authorization"] = "Bearer " + provider["api_key"]
+        for name, value in (provider.get("headers") or {}).items():
+            headers[name] = value
+        return headers
+
+    def proxy_with_curl(self, target_url, headers, body, method, api_key, protocol, payload, usage_context, original_model=None):
+        curl_headers = dict(headers)
+        curl_headers.setdefault(
+            "User-Agent",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+        )
+        curl_headers.pop("Content-Length", None)
+
+        command = [
+            "curl",
+            "-sS",
+            "--no-buffer",
+            "-i",
+            "--max-time",
+            str(self.server.upstream_timeout),
+            "-X",
+            method,
+            target_url,
+        ]
+        for name, value in curl_headers.items():
+            command.extend(["-H", f"{name}: {value}"])
+        temp_path = None
+        if method != "GET":
+            fd, temp_path = tempfile.mkstemp(prefix="api-relay-body.", suffix=".json")
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(body or b"")
+            command.extend(["--data-binary", "@" + temp_path])
+
+        process = None
+        response_body = bytearray()
+        stderr_body = b""
+        try:
+            process = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+            status, response_headers = self.read_curl_response_headers(process.stdout)
+            content_type = response_headers.get("Content-Type", response_headers.get("content-type", ""))
+            self.send_response(status)
+            for name, value in response_headers.items():
+                lower = name.lower()
+                if lower in HOP_BY_HOP_HEADERS or lower == "content-length":
+                    continue
+                self.send_header(name, value)
+            self.add_cors_headers()
+            self.end_headers()
+            while True:
+                chunk = process.stdout.read1(64 * 1024)
+                if not chunk:
+                    break
+                response_body.extend(chunk)
+                self.wfile.write(chunk)
+                self.wfile.flush()
+            stderr_body = process.stderr.read() if process.stderr else b""
+            returncode = process.wait(timeout=5)
+        finally:
+            if process and process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=2)
+            if process and process.stdout:
+                process.stdout.close()
+            if process and process.stderr:
+                process.stderr.close()
+            if temp_path and os.path.exists(temp_path):
+                os.unlink(temp_path)
+        if returncode != 0:
+            message = stderr_body.decode("utf-8", errors="replace").strip() or f"curl exited with {returncode}"
+            self.log_message("curl_transport_error path=%s exit=%s stderr=%s", urllib.parse.urlsplit(self.path).path, returncode, message)
+            if not response_body:
+                self.log_upstream_error(502, protocol, payload, message.encode("utf-8"), original_model)
+        self.log_upstream_error(status, protocol, payload, bytes(response_body), original_model)
+        self.record_usage(api_key, protocol, bytes(response_body), content_type, status, usage_context)
+
+    def read_curl_response_headers(self, stdout):
+        while True:
+            header_lines = []
+            while True:
+                line = stdout.readline()
+                if not line:
+                    raise RuntimeError("curl returned no response headers")
+                if line in (b"\r\n", b"\n"):
+                    break
+                header_lines.append(line)
+            header_blob = b"".join(header_lines)
+            status, headers = parse_curl_header_block(header_blob)
+            if status < 100 or status >= 200:
+                return status, headers
+
+    def record_usage(self, api_key, protocol, response_body, content_type, status, usage_context):
+        config = self.config
+        record = (config.get("api_keys") or {}).get(api_key)
+        if not record:
+            return
+        usage = extract_usage(protocol, response_body, content_type)
+        api_key_name = record.get("name", "unnamed")
+        api_key_masked = mask_api_key(api_key)
+        usage_record = {
+            "id": secrets.token_hex(12),
+            "created_at": utc_now(),
+            "api_key": api_key,
+            "api_key_name": api_key_name,
+            "api_key_masked": api_key_masked,
+            "api_key_label": f"{api_key_name} ({api_key_masked})",
+            "protocol": protocol,
+            "status": status,
+            "request_path": urllib.parse.urlsplit(self.path).path,
+        }
+        usage_record.update(usage_context or {})
+        usage_record.update({field: int(usage.get(field, 0) or 0) for field in TOKEN_COUNT_FIELDS})
+        config.setdefault("token_usage", []).append(usage_record)
+        config["token_usage"] = config["token_usage"][-MAX_TOKEN_USAGE_RECORDS:]
+        if api_key in config.get("api_keys", {}):
+            config["api_keys"][api_key].pop("usage", None)
+        write_config(self.server.config_path, config)
+
+    def log_upstream_error(self, status, protocol, payload, response_body, original_model=None):
+        if status < 400:
+            return
+        model = payload.get("model") if isinstance(payload, dict) else None
+        preview = response_body[:800].decode("utf-8", errors="replace").replace("\n", "\\n")
+        self.log_message(
+            "upstream_error status=%s protocol=%s path=%s original_model=%r model=%r summary=%s body=%s",
+            status,
+            protocol,
+            urllib.parse.urlsplit(self.path).path,
+            original_model,
+            model,
+            json.dumps(summarize_payload(payload), ensure_ascii=False, separators=(",", ":")),
+            preview,
+        )
+
+    def proxy_request(self):
+        api_key = self.authorize_api_key()
+        if not api_key:
+            return
+
+        config = self.config
+        protocol = request_protocol(self.path)
+        body = self.read_body()
+        payload = None
+        if body:
+            try:
+                payload = json.loads(body.decode("utf-8"))
+            except json.JSONDecodeError:
+                self.send_json(400, {"error": {"message": "Request body must be JSON."}})
+                return
+
+        try:
+            original_model = payload.get("model") if isinstance(payload, dict) else None
+            model_route = config["models"].get(original_model) if original_model else None
+            provider_name, provider, upstream_model = self.resolve_route(config, payload or {}, protocol)
+            usage_context = {
+                "model_alias": original_model or "",
+                "upstream_model": upstream_model or "",
+                "provider": provider_name,
+                "provider_type": provider.get("type", "openai"),
+                "provider_base_url": provider.get("base_url", ""),
+            }
+            if isinstance(payload, dict) and payload.get("model") and upstream_model:
+                payload = dict(payload)
+                payload["model"] = upstream_model
+                apply_model_request_settings(payload, model_route)
+                body = json_bytes(payload)
+
+            target_url = target_url_for(provider["base_url"], self.path)
+            headers = self.build_upstream_headers(provider, body, protocol)
+            if provider.get("transport") == "curl":
+                self.proxy_with_curl(target_url, headers, body, self.command, api_key, protocol, payload, usage_context, original_model)
+                return
+
+            request = urllib.request.Request(
+                target_url,
+                data=body if self.command != "GET" else None,
+                headers=headers,
+                method=self.command,
+            )
+
+            opener = urllib.request.build_opener()
+            with opener.open(request, timeout=self.server.upstream_timeout) as response:
+                content_type = response.headers.get("Content-Type", "")
+                response_body = bytearray()
+                self.send_response(response.status)
+                for name, value in response.headers.items():
+                    lower = name.lower()
+                    if lower in HOP_BY_HOP_HEADERS or lower == "content-length":
+                        continue
+                    self.send_header(name, value)
+                self.add_cors_headers()
+                self.end_headers()
+                while True:
+                    chunk = response.read(64 * 1024)
+                    if not chunk:
+                        break
+                    response_body.extend(chunk)
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+                self.log_upstream_error(response.status, protocol, payload, bytes(response_body), original_model)
+                self.record_usage(api_key, protocol, bytes(response_body), content_type, response.status, usage_context)
+        except urllib.error.HTTPError as error:
+            content_type = error.headers.get("Content-Type", "")
+            response_body = bytearray()
+            self.send_response(error.code)
+            for name, value in error.headers.items():
+                lower = name.lower()
+                if lower in HOP_BY_HOP_HEADERS or lower == "content-length":
+                    continue
+                self.send_header(name, value)
+            self.add_cors_headers()
+            self.end_headers()
+            while True:
+                chunk = error.read(64 * 1024)
+                if not chunk:
+                    break
+                response_body.extend(chunk)
+                self.wfile.write(chunk)
+                self.wfile.flush()
+            self.log_upstream_error(error.code, protocol, payload, bytes(response_body), original_model)
+            self.record_usage(api_key, protocol, bytes(response_body), content_type, error.code, usage_context)
+        except Exception as error:
+            traceback.print_exc()
+            self.send_json(502, {"error": {"message": str(error)}})
+
+
+def main():
+    parser = argparse.ArgumentParser(description="OpenAI/Anthropic API relay")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8094")))
+    parser.add_argument("--config", default=os.environ.get("API_RELAY_CONFIG", "config.json"))
+    parser.add_argument("--upstream-timeout", type=int, default=600)
+    parser.add_argument("--admin-user", default=os.environ.get("API_RELAY_ADMIN_USER", "admin"))
+    parser.add_argument("--admin-password", default=os.environ.get("API_RELAY_ADMIN_PASSWORD", "change-me"))
+    args = parser.parse_args()
+
+    write_config(args.config, load_config(args.config))
+    server = ThreadingHTTPServer((args.host, args.port), ApiRelayHandler)
+    server.config_path = args.config
+    server.upstream_timeout = args.upstream_timeout
+    server.admin_user = args.admin_user
+    server.admin_password = args.admin_password
+    print(f"api-relay listening on http://{args.host}:{args.port}", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

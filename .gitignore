@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Live configuration contains upstream API keys, relay API keys, admin settings,
+# and usage records. Never commit it.
+config.json
+*.local.json
+*.secret.json
+.env
+*.env
+
+# Local tooling and test output.
+.pytest_cache/
+.coverage
+htmlcov/
