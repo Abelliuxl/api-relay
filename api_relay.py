@@ -246,8 +246,40 @@ ADMIN_HTML = r"""<!doctype html>
       background:var(--error-container);
       color:var(--error);
     }
-    input, select, textarea { width:100%; min-height:32px; border:1px solid var(--line); border-radius:6px; padding:5px 8px; background:var(--panel); color:var(--text); font:inherit; }
-    textarea { min-height:52px; resize:vertical; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    input, select, textarea {
+      width:100%;
+      min-height:48px;
+      border:2px solid var(--outline-variant);
+      border-radius:var(--radius-sm);
+      padding:14px 16px;
+      background:var(--surface);
+      color:var(--text);
+      font:inherit;
+      transition:all 0.2s cubic-bezier(0.4,0,0.2,1);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline:none;
+      border-color:var(--primary);
+      box-shadow:0 0 0 3px var(--primary-container);
+    }
+    input:hover:not(:focus), select:hover:not(:focus), textarea:hover:not(:focus) {
+      border-color:var(--outline);
+    }
+    input::placeholder, textarea::placeholder {
+      color:var(--text-secondary);
+    }
+    select {
+      appearance:none;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236c757d' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;
+      background-position:right 16px center;
+      padding-right:40px;
+    }
+    textarea {
+      min-height:100px;
+      resize:vertical;
+      font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    }
     table { width:100%; border-collapse:collapse; }
     th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; vertical-align:top; }
     th { color:var(--muted); font-weight:600; font-size:12px; }
@@ -275,7 +307,15 @@ ADMIN_HTML = r"""<!doctype html>
     .danger-text { color:var(--danger); }
     .key { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; }
     .status { min-height:20px; color:var(--muted); }
-    label { display:block; margin-bottom:4px; color:var(--muted); font-size:12px; }
+    label {
+      display:block;
+      margin-bottom:8px;
+      color:var(--text-secondary);
+      font-size:12px;
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+    }
     .picker { position:absolute; z-index:20; max-height:260px; overflow:auto; min-width:260px; border:1px solid var(--strong-line); border-radius:8px; background:var(--panel); box-shadow:0 12px 30px color-mix(in srgb, #000 18%, transparent); }
     .picker-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 8px; border-bottom:1px solid var(--line); cursor:pointer; }
     .picker-row:last-child { border-bottom:0; }
