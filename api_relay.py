@@ -85,6 +85,20 @@ ADMIN_HTML = r"""<!doctype html>
       --md-error-container: #f9dedc;
       --md-outline: #79747e;
       --md-outline-variant: #cac4d0;
+      /* ── Spec-requested variable names ── */
+      --primary: var(--md-primary);
+      --primary-container: var(--md-primary-container);
+      --on-primary: var(--md-on-primary);
+      --on-primary-container: var(--md-on-primary-container);
+      --secondary: var(--md-secondary);
+      --secondary-container: var(--md-secondary-container);
+      --error: var(--md-error);
+      --error-container: var(--md-error-container);
+      --outline: var(--md-outline);
+      --outline-variant: var(--md-outline-variant);
+      --surface: #ffffff;
+      --surface-variant: #f8f9fa;
+      --text-secondary: #6c757d;
       /* ── Theme Variables (backwards-compatible) ── */
       --bg: #f5f5f5;
       --panel: #ffffff;
@@ -120,6 +134,20 @@ ADMIN_HTML = r"""<!doctype html>
         --md-error-container: #8c1d18;
         --md-outline: #938f99;
         --md-outline-variant: #49454f;
+        /* ── Spec-requested variable names ── */
+        --primary: var(--md-primary);
+        --primary-container: var(--md-primary-container);
+        --on-primary: var(--md-on-primary);
+        --on-primary-container: var(--md-on-primary-container);
+        --secondary: var(--md-secondary);
+        --secondary-container: var(--md-secondary-container);
+        --error: var(--md-error);
+        --error-container: var(--md-error-container);
+        --outline: var(--md-outline);
+        --outline-variant: var(--md-outline-variant);
+        --surface: #1e1e1e;
+        --surface-variant: #2d2d2d;
+        --text-secondary: #a9a9a9;
         /* ── Theme Variables (backwards-compatible) ── */
         --bg: #121212;
         --panel: #1e1e1e;
