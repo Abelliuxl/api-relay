@@ -350,6 +350,41 @@ ADMIN_HTML = r"""<!doctype html>
       color:var(--primary);
     }
 
+    .status-card {
+      background:linear-gradient(135deg, var(--primary-container) 0%, var(--surface) 100%);
+      border-left:4px solid var(--primary);
+    }
+
+    .status-content {
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));
+      gap:20px;
+    }
+
+    .status-item {
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+
+    .status-label {
+      font-size:12px;
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+      color:var(--text-secondary);
+    }
+
+    .status-value {
+      font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+      font-size:14px;
+      color:var(--text);
+      background:var(--surface);
+      padding:12px 16px;
+      border-radius:var(--radius-sm);
+      border:1px solid var(--outline-variant);
+    }
+
     @media (max-width: 760px) { .grid { grid-template-columns:1fr; } .span-1,.span-2,.span-3,.span-4,.span-5,.span-6,.span-12 { grid-column:span 1; } header { align-items:flex-start; flex-direction:column; } table { display:block; overflow:auto; } }
   </style>
 </head>
@@ -367,10 +402,20 @@ ADMIN_HTML = r"""<!doctype html>
     <div id="configView">
       <section>
         <h2>状态</h2>
-        <div class="panel row">
-          <div id="status" class="status">加载中...</div>
-          <div class="muted">OpenAI Base URL: <span id="openaiBaseUrl" class="key"></span></div>
-          <div class="muted">Anthropic Base URL: <span id="anthropicBaseUrl" class="key"></span></div>
+        <div class="panel status-card">
+          <div class="row">
+            <div id="status" class="status">加载中...</div>
+            <div class="status-content">
+              <div class="status-item">
+                <span class="status-label">OpenAI Base URL</span>
+                <div class="status-value" id="openaiBaseUrl"></div>
+              </div>
+              <div class="status-item">
+                <span class="status-label">Anthropic Base URL</span>
+                <div class="status-value" id="anthropicBaseUrl"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
