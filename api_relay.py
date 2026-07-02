@@ -2270,6 +2270,26 @@ class _StreamClientDisconnected(Exception):
     """Raised when the client disconnects mid-stream; used to stop writing cleanly."""
 
 
+def openai_reasoning_delta(delta):
+    if not isinstance(delta, dict):
+        return ""
+    for name in ("reasoning_content", "reasoning", "thinking"):
+        value = delta.get(name)
+        if isinstance(value, str) and value:
+            return value
+    return ""
+
+
+def openai_reasoning_signature_delta(delta):
+    if not isinstance(delta, dict):
+        return ""
+    for name in ("reasoning_signature", "thinking_signature", "signature"):
+        value = delta.get(name)
+        if isinstance(value, str) and value:
+            return value
+    return ""
+
+
 def stream_chat_to_responses_sse(handler, stdout, status, resp_id, model):
     """Convert a streaming Chat Completions SSE response to Responses API SSE.
 
@@ -2527,6 +2547,7 @@ def stream_chat_to_anthropic_sse(handler, stdout, status, msg_id, model):
     """Convert OpenAI Chat Completions SSE into Anthropic Messages SSE."""
     buffer = b""
     content_index = 0
+    thinking_open = False
     text_open = False
     tool_blocks = {}
     usage_info = {}
@@ -2538,6 +2559,14 @@ def stream_chat_to_anthropic_sse(handler, stdout, status, msg_id, model):
             handler.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):
             raise _StreamClientDisconnected()
+
+    def close_thinking_block():
+        nonlocal thinking_open, content_index
+        if not thinking_open:
+            return
+        write("content_block_stop", {"type": "content_block_stop", "index": content_index})
+        content_index += 1
+        thinking_open = False
 
     def close_text_block():
         nonlocal text_open, content_index
@@ -2610,9 +2639,34 @@ def stream_chat_to_anthropic_sse(handler, stdout, status, msg_id, model):
             if choice.get("finish_reason"):
                 stop_reason = choice.get("finish_reason")
 
+            reasoning = openai_reasoning_delta(delta)
+            if reasoning:
+                close_text_block()
+                close_tool_blocks()
+                if not thinking_open:
+                    write("content_block_start", {
+                        "type": "content_block_start",
+                        "index": content_index,
+                        "content_block": {"type": "thinking", "thinking": ""},
+                    })
+                    thinking_open = True
+                write("content_block_delta", {
+                    "type": "content_block_delta",
+                    "index": content_index,
+                    "delta": {"type": "thinking_delta", "thinking": reasoning},
+                })
+            signature = openai_reasoning_signature_delta(delta)
+            if signature and thinking_open:
+                write("content_block_delta", {
+                    "type": "content_block_delta",
+                    "index": content_index,
+                    "delta": {"type": "signature_delta", "signature": signature},
+                })
+
             content = delta.get("content")
             if content:
                 if not text_open:
+                    close_thinking_block()
                     close_tool_blocks()
                     write("content_block_start", {
                         "type": "content_block_start",
@@ -2628,6 +2682,7 @@ def stream_chat_to_anthropic_sse(handler, stdout, status, msg_id, model):
 
             tool_calls = delta.get("tool_calls")
             if isinstance(tool_calls, list):
+                close_thinking_block()
                 close_text_block()
                 for tool_call in tool_calls:
                     if not isinstance(tool_call, dict):
@@ -2662,6 +2717,7 @@ def stream_chat_to_anthropic_sse(handler, stdout, status, msg_id, model):
                             "delta": {"type": "input_json_delta", "partial_json": arguments},
                         })
 
+    close_thinking_block()
     close_text_block()
     close_tool_blocks()
     usage = normalize_anthropic_usage(usage_info)
@@ -2678,6 +2734,7 @@ def stream_anthropic_to_openai_sse(handler, stdout, status, chat_id, model):
     created = int(time.time())
     buffer = b""
     block_to_tool_index = {}
+    thinking_blocks = set()
     tool_call_count = 0
     usage_info = {}
     stop_reason = None
@@ -2753,6 +2810,8 @@ def stream_anthropic_to_openai_sse(handler, stdout, status, chat_id, model):
                             },
                         }],
                     })
+                elif block.get("type") == "thinking":
+                    thinking_blocks.add(block_index)
             elif event_type == "content_block_delta":
                 block_index = parsed.get("index")
                 delta = parsed.get("delta") if isinstance(parsed.get("delta"), dict) else {}
@@ -2760,6 +2819,15 @@ def stream_anthropic_to_openai_sse(handler, stdout, status, chat_id, model):
                     text = delta.get("text") or ""
                     if text:
                         write_chunk({"content": text})
+                elif delta.get("type") == "thinking_delta":
+                    thinking = delta.get("thinking") or ""
+                    if thinking:
+                        thinking_blocks.add(block_index)
+                        write_chunk({"reasoning_content": thinking})
+                elif delta.get("type") == "signature_delta":
+                    signature = delta.get("signature") or ""
+                    if signature and block_index in thinking_blocks:
+                        write_chunk({"reasoning_signature": signature})
                 elif delta.get("type") == "input_json_delta":
                     partial = delta.get("partial_json") or ""
                     if partial and block_index in block_to_tool_index:

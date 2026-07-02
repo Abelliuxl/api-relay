@@ -209,7 +209,11 @@ class ChatSSEUpstreamHandler(BaseHTTPRequestHandler):
             self.wfile.flush()
 
         # The upstream received stream=true (we want real upstream streaming).
-        # Text deltas in two chunks.
+        # Reasoning deltas, then text deltas in two chunks.
+        sse({"id": "chatcmpl-x", "object": "chat.completion.chunk", "model": payload.get("model"),
+             "choices": [{"index": 0, "delta": {"role": "assistant", "reasoning_content": "Think"}, "finish_reason": None}]})
+        sse({"id": "chatcmpl-x", "object": "chat.completion.chunk", "model": payload.get("model"),
+             "choices": [{"index": 0, "delta": {"reasoning_content": " first", "reasoning_signature": "sig-openai"}, "finish_reason": None}]})
         sse({"id": "chatcmpl-x", "object": "chat.completion.chunk", "model": payload.get("model"),
              "choices": [{"index": 0, "delta": {"role": "assistant", "content": "Hello"}, "finish_reason": None}]})
         sse({"id": "chatcmpl-x", "object": "chat.completion.chunk", "model": payload.get("model"),
@@ -264,35 +268,56 @@ class AnthropicSSEUpstreamHandler(BaseHTTPRequestHandler):
         sse("content_block_start", {
             "type": "content_block_start",
             "index": 0,
-            "content_block": {"type": "text", "text": ""},
+            "content_block": {"type": "thinking", "thinking": ""},
         })
         sse("content_block_delta", {
             "type": "content_block_delta",
             "index": 0,
-            "delta": {"type": "text_delta", "text": "Hello"},
+            "delta": {"type": "thinking_delta", "thinking": "Think"},
         })
         sse("content_block_delta", {
             "type": "content_block_delta",
             "index": 0,
-            "delta": {"type": "text_delta", "text": " world"},
+            "delta": {"type": "thinking_delta", "thinking": " first"},
+        })
+        sse("content_block_delta", {
+            "type": "content_block_delta",
+            "index": 0,
+            "delta": {"type": "signature_delta", "signature": "sig-anthropic"},
         })
         sse("content_block_stop", {"type": "content_block_stop", "index": 0})
         sse("content_block_start", {
             "type": "content_block_start",
             "index": 1,
+            "content_block": {"type": "text", "text": ""},
+        })
+        sse("content_block_delta", {
+            "type": "content_block_delta",
+            "index": 1,
+            "delta": {"type": "text_delta", "text": "Hello"},
+        })
+        sse("content_block_delta", {
+            "type": "content_block_delta",
+            "index": 1,
+            "delta": {"type": "text_delta", "text": " world"},
+        })
+        sse("content_block_stop", {"type": "content_block_stop", "index": 1})
+        sse("content_block_start", {
+            "type": "content_block_start",
+            "index": 2,
             "content_block": {"type": "tool_use", "id": "toolu_1", "name": "get_weather", "input": {}},
         })
         sse("content_block_delta", {
             "type": "content_block_delta",
-            "index": 1,
+            "index": 2,
             "delta": {"type": "input_json_delta", "partial_json": "{\"q\":"},
         })
         sse("content_block_delta", {
             "type": "content_block_delta",
-            "index": 1,
+            "index": 2,
             "delta": {"type": "input_json_delta", "partial_json": "\"sf\"}"},
         })
-        sse("content_block_stop", {"type": "content_block_stop", "index": 1})
+        sse("content_block_stop", {"type": "content_block_stop", "index": 2})
         sse("message_delta", {
             "type": "message_delta",
             "delta": {"stop_reason": "tool_use", "stop_sequence": None},
@@ -1431,6 +1456,21 @@ class ApiRelayTests(unittest.TestCase):
             self.assertIn("message_delta", event_types)
             self.assertIn("message_stop", event_types)
 
+            thinking_deltas = [
+                event["data"]["delta"]["thinking"]
+                for event in events
+                if event["event"] == "content_block_delta"
+                and event["data"].get("delta", {}).get("type") == "thinking_delta"
+            ]
+            self.assertEqual("".join(thinking_deltas), "Think first")
+            signatures = [
+                event["data"]["delta"]["signature"]
+                for event in events
+                if event["event"] == "content_block_delta"
+                and event["data"].get("delta", {}).get("type") == "signature_delta"
+            ]
+            self.assertEqual(signatures, ["sig-openai"])
+
             text_deltas = [
                 event["data"]["delta"]["text"]
                 for event in events
@@ -1505,6 +1545,19 @@ class ApiRelayTests(unittest.TestCase):
 
             events = self._parse_sse_stream(raw_body)
             chunks = [e["data"] for e in events if isinstance(e["data"], dict)]
+            reasoning_deltas = [
+                chunk["choices"][0]["delta"]["reasoning_content"]
+                for chunk in chunks
+                if chunk["choices"][0]["delta"].get("reasoning_content")
+            ]
+            self.assertEqual("".join(reasoning_deltas), "Think first")
+            signatures = [
+                chunk["choices"][0]["delta"]["reasoning_signature"]
+                for chunk in chunks
+                if chunk["choices"][0]["delta"].get("reasoning_signature")
+            ]
+            self.assertEqual(signatures, ["sig-anthropic"])
+
             text_deltas = [
                 chunk["choices"][0]["delta"]["content"]
                 for chunk in chunks
