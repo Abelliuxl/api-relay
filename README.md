@@ -12,7 +12,10 @@ uses `curl` only for upstreams that block Python HTTP client fingerprints.
 
 - Password-protected admin WebUI.
 - Multiple upstream providers/subscriptions.
-- Provider protocol selection: OpenAI-compatible or Anthropic.
+- Provider protocol selection: OpenAI-compatible chat, Anthropic, or OpenAI
+  Responses.
+- Automatic non-streaming conversion when the request format differs from the
+  upstream provider format.
 - Model aliases with enabled/disabled state and selected upstream provider.
 - Model name history picker with removable, case-sensitive suggestions.
 - Model-level Think settings:
@@ -24,7 +27,7 @@ uses `curl` only for upstreams that block Python HTTP client fingerprints.
 - Per-request token usage records with filters and grouped summaries.
 - Request header cleaning, with provider-specific extra headers configured in
   the WebUI.
-- Streaming response forwarding for normal and SSE/chat streaming responses.
+- Streaming response forwarding when request and upstream formats match.
 - Provider presets, including an `opencode-go` preset.
 
 ## Endpoints
@@ -33,8 +36,9 @@ Assuming the relay is served at `https://example.com/ai`:
 
 ```text
 Admin UI:            https://example.com/ai/admin
-OpenAI Base URL:     https://example.com/ai/v1
-Anthropic Base URL:  https://example.com/ai
+OpenAI Chat Base URL:  https://example.com/ai/v1
+Responses URL:         https://example.com/ai/v1/responses
+Anthropic Base URL:    https://example.com/ai
 ```
 
 For OpenAI-compatible clients, use:
@@ -75,7 +79,7 @@ Use `config.example.json` as a safe template.
 
 Each provider has:
 
-- `type`: `openai` or `anthropic`.
+- `type`: `openai`, `anthropic`, or `responses`.
 - `transport`: `urllib` or `curl`.
 - `base_url`: upstream API base URL.
 - `api_key`: upstream provider key.

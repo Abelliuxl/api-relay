@@ -55,7 +55,7 @@ into `api_keys` automatically.
 Provider fields:
 
 - `preset`: `custom`, `opencode-go`, or a future preset name.
-- `type`: `openai` or `anthropic`.
+- `type`: `openai`, `anthropic`, or `responses`.
 - `transport`: `urllib` or `curl`.
 - `base_url`: upstream base URL.
 - `api_key`: upstream API key.
