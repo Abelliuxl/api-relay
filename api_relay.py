@@ -72,76 +72,445 @@ ADMIN_HTML = r"""<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>API Relay Admin</title>
   <style>
-    :root { color-scheme: light dark; --bg:#f3f5f8; --panel:#fff; --row:#fbfcfe; --row-alt:#f4f7fb; --text:#16181d; --muted:#687080; --line:#cfd6e2; --strong-line:#aeb8c8; --accent:#2266d8; --danger:#b42318; --ok:#16803c; }
-    @media (prefers-color-scheme: dark) { :root { --bg:#111318; --panel:#181b22; --row:#1d2129; --row-alt:#171b22; --text:#eceff4; --muted:#a4adbc; --line:#3a4250; --strong-line:#596274; --accent:#79a7ff; --danger:#ff8a80; --ok:#6fdb91; } }
-    * { box-sizing: border-box; }
-    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
-    header { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(12px); }
-    h1 { margin:0; font-size:18px; }
-    main { max-width:1500px; margin:0 auto; padding:18px 22px; }
-    section { margin-bottom:18px; }
-    h2 { margin:0 0 10px; font-size:15px; }
-    .panel { background:var(--panel); border:1px solid var(--strong-line); border-radius:8px; overflow:hidden; box-shadow:0 1px 2px color-mix(in srgb, var(--line) 40%, transparent); }
+    :root {
+      color-scheme: light dark;
+      /* ── Material Design 3 Color System ── */
+      --md-primary: #6750a4;
+      --md-primary-container: #eaddff;
+      --md-on-primary: #ffffff;
+      --md-on-primary-container: #21005d;
+      --md-secondary: #625b71;
+      --md-secondary-container: #e8def8;
+      --md-error: #b3261e;
+      --md-error-container: #f9dedc;
+      --md-outline: #79747e;
+      --md-outline-variant: #cac4d0;
+      /* ── Spec-requested variable names ── */
+      --primary: var(--md-primary);
+      --primary-container: var(--md-primary-container);
+      --on-primary: var(--md-on-primary);
+      --on-primary-container: var(--md-on-primary-container);
+      --secondary: var(--md-secondary);
+      --secondary-container: var(--md-secondary-container);
+      --error: var(--md-error);
+      --error-container: var(--md-error-container);
+      --outline: var(--md-outline);
+      --outline-variant: var(--md-outline-variant);
+      --surface: #ffffff;
+      --surface-variant: #f8f9fa;
+      --text-secondary: #6c757d;
+      /* ── Theme Variables (backwards-compatible) ── */
+      --bg: #f5f5f5;
+      --panel: #ffffff;
+      --row: #f8f9fa;
+      --row-alt: #f1f3f5;
+      --text: #1a1a2e;
+      --muted: #6c757d;
+      --line: #cac4d0;
+      --strong-line: #79747e;
+      --accent: #6750a4;
+      --danger: #b3261e;
+      --ok: #16803c;
+      /* ── Semantic Utilities ── */
+      --success: #16803c;
+      --success-container: #d4edda;
+      --shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+      --shadow-md: 0 3px 6px rgba(0,0,0,0.15), 0 2px 4px rgba(0,0,0,0.12);
+      --shadow-lg: 0 10px 20px rgba(0,0,0,0.15), 0 3px 6px rgba(0,0,0,0.10);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --radius-xs: 4px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        /* ── Material Design 3 Dark ── */
+        --md-primary: #d0bcff;
+        --md-primary-container: #4f378b;
+        --md-on-primary: #381e72;
+        --md-on-primary-container: #eaddff;
+        --md-secondary: #ccc2dc;
+        --md-secondary-container: #4a4458;
+        --md-error: #f2b8b5;
+        --md-error-container: #8c1d18;
+        --md-outline: #938f99;
+        --md-outline-variant: #49454f;
+        /* ── Spec-requested variable names ── */
+        --primary: var(--md-primary);
+        --primary-container: var(--md-primary-container);
+        --on-primary: var(--md-on-primary);
+        --on-primary-container: var(--md-on-primary-container);
+        --secondary: var(--md-secondary);
+        --secondary-container: var(--md-secondary-container);
+        --error: var(--md-error);
+        --error-container: var(--md-error-container);
+        --outline: var(--md-outline);
+        --outline-variant: var(--md-outline-variant);
+        --surface: #1e1e1e;
+        --surface-variant: #2d2d2d;
+        --text-secondary: #a9a9a9;
+        /* ── Theme Variables (backwards-compatible) ── */
+        --bg: #121212;
+        --panel: #1e1e1e;
+        --row: #2d2d2d;
+        --row-alt: #252525;
+        --text: #e6e1e5;
+        --muted: #a9a9a9;
+        --line: #49454f;
+        --strong-line: #938f99;
+        --accent: #d0bcff;
+        --danger: #f2b8b5;
+        --ok: #6fdb91;
+        /* ── Semantic Utilities ── */
+        --success: #6fdb91;
+        --success-container: #0d3b1f;
+        --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.4);
+        --shadow-md: 0 3px 6px rgba(0,0,0,0.4), 0 2px 4px rgba(0,0,0,0.3);
+        --shadow-lg: 0 10px 20px rgba(0,0,0,0.4), 0 3px 6px rgba(0,0,0,0.3);
+      }
+    }
+    * { box-sizing: border-box; margin:0; padding:0; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.6 'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; min-height:100vh; }
+    header { position:sticky; top:0; z-index:100; display:flex; align-items:center; justify-content:space-between; gap:24px; padding:20px 32px; border-bottom:1px solid var(--outline-variant); background:var(--surface); box-shadow:var(--shadow-md); }
+    h1 { margin:0; font-size:24px; font-weight:700; color:var(--primary); letter-spacing:-0.5px; }
+    main { max-width:1400px; margin:0 auto; padding:40px 32px; }
+    section { margin-bottom:48px; }
+    .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; gap:16px; }
+    .section-title { font-size:20px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:12px; }
+    .section-title::before { content:''; width:4px; height:24px; background:var(--primary); border-radius:2px; }
+    h2 { margin:0 0 10px; font-size:15px; color:var(--text); font-weight:600; }
+    .panel { background:var(--surface); border:1px solid var(--outline-variant); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); transition:box-shadow 0.3s cubic-bezier(0.4,0,0.2,1); }
+    .panel:hover { box-shadow:var(--shadow-md); }
     .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     button { min-height:32px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--text); padding:5px 9px; cursor:pointer; }
     button.primary { background:var(--accent); border-color:var(--accent); color:white; }
     button.danger { color:var(--danger); }
     button.icon { min-width:32px; padding:5px 8px; font-weight:700; }
-    input, select, textarea { width:100%; min-height:32px; border:1px solid var(--line); border-radius:6px; padding:5px 8px; background:var(--panel); color:var(--text); font:inherit; }
-    textarea { min-height:52px; resize:vertical; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
-    table { width:100%; border-collapse:collapse; }
-    th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; vertical-align:top; }
-    th { color:var(--muted); font-weight:600; font-size:12px; }
+    .btn {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      padding:12px 24px;
+      border:none;
+      border-radius:var(--radius-sm);
+      font-family:inherit;
+      font-size:14px;
+      font-weight:600;
+      cursor:pointer;
+      transition:all 0.2s cubic-bezier(0.4,0,0.2,1);
+      position:relative;
+      overflow:hidden;
+      min-height:44px;
+    }
+    .btn::after {
+      content:'';
+      position:absolute;
+      inset:0;
+      background:currentColor;
+      opacity:0;
+      transition:opacity 0.2s;
+    }
+    .btn:hover::after {
+      opacity:0.08;
+    }
+    .btn:active::after {
+      opacity:0.12;
+    }
+    .btn-primary {
+      background:var(--primary);
+      color:var(--on-primary);
+      box-shadow:var(--shadow);
+    }
+    .btn-primary:hover {
+      box-shadow:var(--shadow-md);
+      transform:translateY(-1px);
+    }
+    .btn-outline {
+      background:transparent;
+      color:var(--primary);
+      border:2px solid var(--primary);
+    }
+    .btn-outline:hover {
+      background:var(--primary-container);
+    }
+    .btn-text {
+      background:transparent;
+      color:var(--primary);
+      padding:12px 16px;
+    }
+    .btn-danger {
+      background:var(--error);
+      color:white;
+    }
+    .btn-danger:hover {
+      background:var(--error-container);
+      color:var(--error);
+    }
+    input, select, textarea {
+      width:100%;
+      min-height:48px;
+      border:2px solid var(--outline-variant);
+      border-radius:var(--radius-sm);
+      padding:14px 16px;
+      background:var(--surface);
+      color:var(--text);
+      font:inherit;
+      transition:all 0.2s cubic-bezier(0.4,0,0.2,1);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline:none;
+      border-color:var(--primary);
+      box-shadow:0 0 0 3px var(--primary-container);
+    }
+    input:hover:not(:focus), select:hover:not(:focus), textarea:hover:not(:focus) {
+      border-color:var(--outline);
+    }
+    input::placeholder, textarea::placeholder {
+      color:var(--text-secondary);
+    }
+    select {
+      appearance:none;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236c757d' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;
+      background-position:right 16px center;
+      padding-right:40px;
+    }
+    textarea {
+      min-height:100px;
+      resize:vertical;
+      font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    }
+    table { width:100%; border-collapse:collapse; background:var(--surface); }
+    thead { background:var(--surface-variant); }
+    th, td { border-bottom:1px solid var(--outline-variant); padding:16px 20px; text-align:left; vertical-align:top; }
+    th { color:var(--text-secondary); font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:0.5px; border-bottom:2px solid var(--outline-variant); }
+    tr:hover td { background:var(--surface-variant); }
     tr:last-child td { border-bottom:0; }
     .grid { display:grid; grid-template-columns: repeat(12, 1fr); gap:8px; align-items:start; }
     .span-1 { grid-column: span 1; } .span-2 { grid-column: span 2; } .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-12 { grid-column: span 12; }
-    .row { padding:10px 12px; border-bottom:1px solid var(--strong-line); background:var(--row); }
-    .row:nth-child(even) { background:var(--row-alt); }
+    .row { padding:20px 24px; border-bottom:1px solid var(--outline-variant); background:var(--surface); }
+    .row:nth-child(even) { background:var(--surface-variant); }
     .row:last-child { border-bottom:0; }
-    .config-row { border-left:4px solid var(--line); }
-    .model-row { border-left-color:var(--accent); }
-    .provider-row { border-left-color:var(--strong-line); }
+    .row.toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:20px 24px; background:var(--surface-variant); border-bottom:1px solid var(--outline-variant); }
+    .config-row { border-left:4px solid var(--outline-variant); transition:all 0.2s; }
+    .config-row:hover { background:var(--surface-variant); }
+    .model-row { border-left-color:var(--primary); }
+    .provider-row { border-left-color:var(--secondary); }
     details.config-row { padding:0; }
-    details.config-row > summary { list-style:none; display:grid; grid-template-columns: 20px 2fr 1.1fr 1.3fr minmax(220px, 4fr) 1fr; gap:10px; align-items:center; padding:10px 12px; cursor:pointer; }
+    details.config-row > summary { list-style:none; display:grid; grid-template-columns: 40px 2fr 1.1fr 1.3fr minmax(220px, 4fr) 1fr; gap:16px; align-items:center; padding:20px 24px; cursor:pointer; transition:background 0.2s; }
+    details.config-row > summary:hover { background:var(--surface-variant); }
     details.config-row > summary::-webkit-details-marker { display:none; }
-    details.config-row > summary::before { content:"›"; font-size:18px; color:var(--muted); transform:rotate(0deg); transition:transform .12s ease; }
+    details.config-row > summary::before { content:"›"; font-size:18px; color:var(--text-secondary); transform:rotate(0deg); transition:transform 0.3s cubic-bezier(0.4,0,0.2,1); display:flex; align-items:center; justify-content:center; width:24px; height:24px; }
     details[open].config-row > summary::before { transform:rotate(90deg); }
-    .summary-main { font-weight:600; }
-    .summary-pill { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .details-body { padding:0 12px 10px; }
+    .summary-main { font-weight:600; font-size:16px; }
+    .summary-pill { color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:14px; }
+    .details-body { padding:0 24px 24px; border-top:1px solid var(--outline-variant); }
     .muted { color:var(--muted); }
     .hint { color:var(--muted); font-size:12px; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .ok { color:var(--ok); }
     .danger-text { color:var(--danger); }
-    .key { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; }
+    .key { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; font-size:12px; color:var(--text-secondary); }
     .status { min-height:20px; color:var(--muted); }
-    label { display:block; margin-bottom:4px; color:var(--muted); font-size:12px; }
+    label {
+      display:block;
+      margin-bottom:8px;
+      color:var(--text-secondary);
+      font-size:12px;
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+    }
     .picker { position:absolute; z-index:20; max-height:260px; overflow:auto; min-width:260px; border:1px solid var(--strong-line); border-radius:8px; background:var(--panel); box-shadow:0 12px 30px color-mix(in srgb, #000 18%, transparent); }
     .picker-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 8px; border-bottom:1px solid var(--line); cursor:pointer; }
     .picker-row:last-child { border-bottom:0; }
     .picker-row:hover { background:var(--row-alt); }
     .picker-value { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; }
-    @media (max-width: 760px) { .grid { grid-template-columns:1fr; } .span-1,.span-2,.span-3,.span-4,.span-5,.span-6,.span-12 { grid-column:span 1; } header { align-items:flex-start; flex-direction:column; } table { display:block; overflow:auto; } }
+    .badge {
+      display:inline-flex;
+      align-items:center;
+      padding:6px 12px;
+      border-radius:20px;
+      font-size:12px;
+      font-weight:600;
+      gap:6px;
+    }
+
+    .badge-success {
+      background:var(--success-container);
+      color:var(--success);
+    }
+
+    .badge-error {
+      background:var(--error-container);
+      color:var(--error);
+    }
+
+    .badge-primary {
+      background:var(--primary-container);
+      color:var(--primary);
+    }
+
+    .status-card {
+      background:linear-gradient(135deg, var(--primary-container) 0%, var(--surface) 100%);
+      border-left:4px solid var(--primary);
+    }
+
+    .status-content {
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));
+      gap:20px;
+    }
+
+    .status-item {
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+
+    .status-label {
+      font-size:12px;
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+      color:var(--text-secondary);
+    }
+
+    .status-value {
+      font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+      font-size:14px;
+      color:var(--text);
+      background:var(--surface);
+      padding:12px 16px;
+      border-radius:var(--radius-sm);
+      border:1px solid var(--outline-variant);
+    }
+
+    .loading {
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      color:var(--text-secondary);
+      font-size:14px;
+    }
+
+    .loading-spinner {
+      width:20px;
+      height:20px;
+      border:2px solid var(--outline-variant);
+      border-top-color:var(--primary);
+      border-radius:50%;
+      animation:spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform:rotate(360deg);
+      }
+    }
+
+    .empty-state {
+      text-align:center;
+      padding:48px 24px;
+      color:var(--text-secondary);
+    }
+
+    .empty-state-icon {
+      font-size:48px;
+      margin-bottom:16px;
+      opacity:0.5;
+    }
+
+    .empty-state-title {
+      font-size:16px;
+      font-weight:600;
+      margin-bottom:8px;
+      color:var(--text);
+    }
+
+    .empty-state-text {
+      font-size:14px;
+      max-width:400px;
+      margin:0 auto;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity:0;
+        transform:translateY(10px);
+      }
+      to {
+        opacity:1;
+        transform:translateY(0);
+      }
+    }
+
+    .animate-in {
+      animation:fadeIn 0.3s ease-out forwards;
+    }
+
+    @media (max-width: 1200px) {
+      .grid-4 { grid-template-columns:repeat(2, 1fr); }
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns:1fr; }
+      .span-1,.span-2,.span-3,.span-4,.span-5,.span-6,.span-12 { grid-column:span 1; }
+      header {
+        align-items:flex-start;
+        flex-direction:column;
+        gap:16px;
+      }
+      .toolbar {
+        width:100%;
+        justify-content:flex-end;
+      }
+      table {
+        display:block;
+        overflow:auto;
+      }
+      details.config-row > summary {
+        grid-template-columns:1fr;
+        gap:12px;
+      }
+      .section-header {
+        flex-direction:column;
+        align-items:flex-start;
+      }
+    }
   </style>
 </head>
 <body>
   <header>
     <h1>API Relay Admin</h1>
     <div class="toolbar">
-      <button id="showConfig">配置</button>
-      <button id="showUsage">Token 统计</button>
-      <button id="reload">刷新</button>
-      <button class="primary" id="save">保存配置</button>
+      <button id="showConfig" class="btn btn-text">配置</button>
+      <button id="showUsage" class="btn btn-text">Token 统计</button>
+      <button id="reload" class="btn btn-outline">刷新</button>
+      <button class="btn btn-primary" id="save">保存配置</button>
     </div>
   </header>
   <main>
     <div id="configView">
       <section>
         <h2>状态</h2>
-        <div class="panel row">
-          <div id="status" class="status">加载中...</div>
-          <div class="muted">OpenAI Base URL: <span id="openaiBaseUrl" class="key"></span></div>
-          <div class="muted">Anthropic Base URL: <span id="anthropicBaseUrl" class="key"></span></div>
+        <div class="panel status-card">
+          <div class="row">
+            <div id="status" class="status">加载中...</div>
+            <div class="status-content">
+              <div class="status-item">
+                <span class="status-label">OpenAI Chat Base URL</span>
+                <div class="status-value" id="openaiBaseUrl"></div>
+              </div>
+              <div class="status-item">
+                <span class="status-label">OpenAI Responses URL</span>
+                <div class="status-value" id="responsesBaseUrl"></div>
+              </div>
+              <div class="status-item">
+                <span class="status-label">Anthropic Base URL</span>
+                <div class="status-value" id="anthropicBaseUrl"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -160,6 +529,7 @@ ADMIN_HTML = r"""<!doctype html>
             <select id="providerPreset" style="max-width:260px">
               <option value="custom">自定义</option>
               <option value="opencode-go">opencode go</option>
+              <option value="minimax">Minimax</option>
             </select>
             <button id="addProvider">新增上游</button>
           </div>
@@ -222,9 +592,27 @@ ADMIN_HTML = r"""<!doctype html>
     let activeModelNameInput = null;
     const removedModelNamePresets = new Set();
     const ADMIN_BASE = location.pathname.endsWith('/') ? location.pathname.slice(0, -1) : location.pathname;
+    // A page opened as http://user:password@host/admin cannot use relative
+    // fetch URLs in Chromium: the inherited document URL contains credentials.
+    // Build credential-free absolute URLs while keeping the configured prefix.
+    const adminUrl = (path) => `${location.origin}${ADMIN_BASE}${path}`;
+    const adminAuthHeaders = (() => {
+      try {
+        const pageUrl = new URL(document.URL);
+        if (!pageUrl.username && !pageUrl.password) return {};
+        return { Authorization: `Basic ${btoa(`${decodeURIComponent(pageUrl.username)}:${decodeURIComponent(pageUrl.password)}`)}` };
+      } catch (_) {
+        return {};
+      }
+    })();
+    const adminFetch = (path, options = {}) => fetch(adminUrl(path), {
+      ...options,
+      headers: { ...adminAuthHeaders, ...(options.headers || {}) }
+    });
     const $ = (id) => document.getElementById(id);
     const PUBLIC_BASE = ADMIN_BASE.endsWith('/admin') ? ADMIN_BASE.slice(0, -6) : ADMIN_BASE;
     $('openaiBaseUrl').textContent = `${location.origin}${PUBLIC_BASE}/v1`;
+    $('responsesBaseUrl').textContent = `${location.origin}${PUBLIC_BASE}/v1/responses`;
     $('anthropicBaseUrl').textContent = `${location.origin}${PUBLIC_BASE}`;
     const setStatus = (text, cls='') => { $('status').className = 'status ' + cls; $('status').textContent = text; };
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -244,6 +632,17 @@ ADMIN_HTML = r"""<!doctype html>
           api_key: '',
           headers: {}
         }
+      },
+      minimax: {
+        name: () => 'Minimax',
+        provider: {
+          preset: 'minimax',
+          type: 'openai',
+          transport: 'curl',
+          base_url: 'https://api.minimaxi.com/v1',
+          api_key: '',
+          headers: {}
+        }
       }
     };
     const THINK_FIELD_PRESETS = ['think', 'thinking', 'reasoning', 'enable_thinking'];
@@ -252,7 +651,9 @@ ADMIN_HTML = r"""<!doctype html>
     const TOKEN_FIELDS = ['input_tokens', 'output_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'cache_tokens', 'total_tokens'];
     function providerProtocolName(providerName) {
       const type = (config.providers?.[providerName]?.type || 'openai');
-      return type === 'anthropic' ? 'Anthropic' : 'OpenAI compatible';
+      if (type === 'anthropic') return 'Anthropic';
+      if (type === 'responses') return 'OpenAI Responses';
+      return 'OpenAI compatible';
     }
     function fmtInt(value) { return Number(value || 0).toLocaleString(); }
     function showView(name) {
@@ -267,6 +668,10 @@ ADMIN_HTML = r"""<!doctype html>
     }
     function providerOptions(selected) {
       return Object.keys(config.providers || {}).sort().map(name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(name)}</option>`).join('');
+    }
+    function providerPresetOptions(selected) {
+      const values = [...new Set(['custom', ...Object.keys(PROVIDER_PRESETS), selected].filter(Boolean))].sort();
+      return values.map(value => `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(value)}</option>`).join('');
     }
     function modelNamePresets() {
       return [...new Set(config.model_name_presets || [])].sort();
@@ -329,16 +734,16 @@ ADMIN_HTML = r"""<!doctype html>
         return `<details class="row config-row provider-row" data-provider-row="${esc(name)}">
           <summary>
             <span class="summary-main">${esc(name)}</span>
-            <span class="summary-pill">${esc(p.type === 'anthropic' ? 'Anthropic' : 'OpenAI compatible')}</span>
+            <span class="summary-pill">${esc(p.type === 'anthropic' ? 'Anthropic' : (p.type === 'responses' ? 'OpenAI Responses' : 'OpenAI compatible'))}</span>
             <span class="summary-pill">${esc(p.transport || 'urllib')}</span>
             <span class="summary-pill">${esc(p.base_url || '未设置 Base URL')}</span>
             <span class="summary-pill">${esc(p.preset || 'custom')}</span>
           </summary>
           <div class="details-body grid">
             <div class="span-2"><label>名称</label><input data-provider-field="name" value="${esc(name)}"></div>
-            <div class="span-2"><label>协议</label><select data-provider-field="type"><option value="openai" ${p.type !== 'anthropic' ? 'selected' : ''}>OpenAI compatible</option><option value="anthropic" ${p.type === 'anthropic' ? 'selected' : ''}>Anthropic</option></select></div>
+            <div class="span-2"><label>协议</label><select data-provider-field="type"><option value="openai" ${p.type !== 'anthropic' && p.type !== 'responses' ? 'selected' : ''}>OpenAI compatible</option><option value="anthropic" ${p.type === 'anthropic' ? 'selected' : ''}>Anthropic</option><option value="responses" ${p.type === 'responses' ? 'selected' : ''}>OpenAI Responses</option></select></div>
             <div class="span-2"><label>Transport</label><select data-provider-field="transport"><option value="urllib" ${p.transport !== 'curl' ? 'selected' : ''}>urllib</option><option value="curl" ${p.transport === 'curl' ? 'selected' : ''}>curl</option></select></div>
-            <div class="span-2"><label>Preset</label><input data-provider-field="preset" value="${esc(p.preset || 'custom')}"></div>
+            <div class="span-2"><label>Preset</label><select data-provider-field="preset">${providerPresetOptions(p.preset || 'custom')}</select></div>
             <div class="span-3"><label>Base URL</label><input data-provider-field="base_url" value="${esc(p.base_url || '')}" placeholder="https://api.example.com/v1"></div>
             <div class="span-3"><label>上游 API key</label><input data-provider-field="api_key" value="${esc(p.api_key || '')}"></div>
             <div class="span-12"><label>额外 Headers JSON</label><textarea data-provider-field="headers">${esc(JSON.stringify(p.headers || {}, null, 2))}</textarea></div>
@@ -361,7 +766,7 @@ ADMIN_HTML = r"""<!doctype html>
         return `<details class="row config-row model-row" data-model-row="${esc(alias)}">
           <summary>
             <span class="summary-main">${esc(alias)}</span>
-            <span class="summary-pill">${m.enabled !== false ? '启用' : '停用'}</span>
+            <span class="badge ${m.enabled !== false ? 'badge-success' : 'badge-error'}">${m.enabled !== false ? '启用' : '停用'}</span>
             <span class="summary-pill">${esc(selectedProvider || '未选择上游')}</span>
             <span class="summary-pill">${esc(m.model || '未设置真实模型名')}</span>
           </summary>
@@ -471,7 +876,7 @@ ADMIN_HTML = r"""<!doctype html>
       if (!$('usageView').hidden) renderUsage();
     }
     async function loadConfig() {
-      const res = await fetch(`${ADMIN_BASE}/config`);
+      const res = await adminFetch('/config');
       if (!res.ok) throw new Error(await res.text());
       config = await res.json();
       render();
@@ -535,11 +940,19 @@ ADMIN_HTML = r"""<!doctype html>
     async function saveConfig() {
       try {
         const next = collectConfig();
-        const res = await fetch(`${ADMIN_BASE}/config`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(next) });
+        const res = await adminFetch('/config', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(next) });
         if (!res.ok) throw new Error(await res.text());
         config = await res.json();
         render();
         setStatus('保存成功。', 'ok');
+        const btn = $('save');
+        const originalText = btn.textContent;
+        btn.textContent = '已保存 ✓';
+        btn.style.background = 'var(--success)';
+        setTimeout(() => {
+          btn.textContent = originalText;
+          btn.style.background = '';
+        }, 2000);
       } catch (err) { setStatus('保存失败：' + err.message, 'danger-text'); }
     }
     $('reload').onclick = () => loadConfig().catch(err => setStatus('加载失败：' + err.message, 'danger-text'));
@@ -548,7 +961,7 @@ ADMIN_HTML = r"""<!doctype html>
     $('showUsage').onclick = () => showView('usage');
     $('addKey').onclick = async () => {
       const name = $('newKeyName').value.trim() || '未命名';
-      const res = await fetch(`${ADMIN_BASE}/api-keys`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name}) });
+      const res = await adminFetch('/api-keys', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name}) });
       if (!res.ok) return setStatus('新建失败：' + await res.text(), 'danger-text');
       config = await res.json(); $('newKeyName').value = ''; render(); setStatus('新 key 已创建。', 'ok');
     };
@@ -583,7 +996,7 @@ ADMIN_HTML = r"""<!doctype html>
       const provider = event.target.dataset.deleteProvider;
       const model = event.target.dataset.deleteModel;
       if (key && confirm('删除这个 API key？')) {
-        const res = await fetch(`${ADMIN_BASE}/api-keys/delete`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({key}) });
+        const res = await adminFetch('/api-keys/delete', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({key}) });
         config = await res.json(); render(); setStatus('已删除 key。', 'ok');
       }
       if (provider && confirm('删除这个上游？')) { delete config.providers[provider]; render(); }
@@ -644,6 +1057,18 @@ def target_url_for(base_url, request_path):
     if path == "/v1" and base_path.endswith("/v1"):
         return base + query
     return base + path + query
+
+
+def upstream_path_for_format(request_path, upstream_format, converting=False):
+    if not converting:
+        return request_path
+    parsed = urllib.parse.urlsplit(request_path)
+    query = ("?" + parsed.query) if parsed.query else ""
+    if upstream_format == "anthropic":
+        return "/v1/messages" + query
+    if upstream_format == "responses":
+        return "/v1/responses" + query
+    return "/v1/chat/completions" + query
 
 
 def bearer_token(header_value):
@@ -731,6 +1156,8 @@ def normalize_config(raw):
         record.setdefault("provider", "")
         record.setdefault("provider_type", "")
         record.setdefault("provider_base_url", "")
+        record.setdefault("incoming_format", "")
+        record.setdefault("upstream_format", "")
         record.setdefault("protocol", "")
         record.setdefault("status", "")
         record.setdefault("request_path", "")
@@ -755,6 +1182,8 @@ def normalize_config(raw):
     for provider in config["providers"].values():
         provider.setdefault("preset", "custom")
         provider.setdefault("type", "openai")
+        if provider.get("type") not in {"openai", "anthropic", "responses"}:
+            provider["type"] = "openai"
         provider.setdefault("transport", "urllib")
         provider.setdefault("headers", {})
 
@@ -868,11 +1297,17 @@ def extract_usage(protocol, body, content_type):
     return base_usage
 
 
-def request_protocol(path):
+def request_format(path):
     parsed_path = urllib.parse.urlsplit(path).path
     if parsed_path.startswith("/anthropic/") or parsed_path == "/v1/messages":
         return "anthropic"
+    if parsed_path == "/v1/responses":
+        return "responses"
     return "openai"
+
+
+def request_protocol(path):
+    return request_format(path)
 
 
 def summarize_payload(payload):
@@ -968,6 +1403,1547 @@ def apply_model_request_settings(payload, model_route):
     if not effort_field or not effort:
         return
     set_payload_field(payload, effort_field, effort)
+
+
+def normalize_minimax_thinking(payload, provider, model_route=None):
+    """Apply the Minimax preset after generic model think settings."""
+    if not isinstance(payload, dict) or not isinstance(provider, dict):
+        return
+    preset = str(provider.get("preset") or "").strip().lower()
+    base_url = str(provider.get("base_url") or "").strip().lower()
+    if preset != "minimax" and "api.minimaxi.com" not in base_url:
+        return
+    think = model_route.get("think") if isinstance(model_route, dict) and isinstance(model_route.get("think"), dict) else {}
+    mode = str(think.get("mode") or "").strip().lower()
+    if mode not in {"default", "on", "off"}:
+        mode = "on" if think.get("enabled") is True else "default"
+
+    thinking = payload.get("thinking")
+    client_value = None
+    if isinstance(thinking, dict) and "type" in thinking:
+        client_value = thinking.get("type")
+    elif isinstance(thinking, dict) and any(key in thinking for key in ("effort", "budget")):
+        client_value = "adaptive"
+    elif "think" in payload:
+        client_value = payload.get("think")
+    elif "enable_thinking" in payload:
+        client_value = payload.get("enable_thinking")
+    elif str(payload.get("reasoning_effort") or "").strip():
+        client_value = "adaptive"
+
+    if mode == "on":
+        target = "adaptive"
+    elif mode == "off":
+        target = "disabled"
+    elif client_value is not None:
+        value = str(client_value or "").strip().lower()
+        target = "disabled" if value in {"disabled", "disable", "off", "false"} else "adaptive"
+    else:
+        return
+
+    if not isinstance(thinking, dict):
+        thinking = {}
+        payload["thinking"] = thinking
+    thinking["type"] = target
+    thinking.pop("effort", None)
+    thinking.pop("budget", None)
+    # These generic switch fields are replaced by MiniMax's thinking.type.
+    payload.pop("think", None)
+    payload.pop("enable_thinking", None)
+    payload.pop("reasoning_effort", None)
+
+
+def stringify_content(content):
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for item in content:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict):
+                text = item.get("text")
+                if isinstance(text, str):
+                    parts.append(text)
+                elif item.get("type") in {"input_text", "output_text", "text"} and isinstance(item.get("content"), str):
+                    parts.append(item.get("content"))
+            else:
+                parts.append(str(item))
+        return "\n".join(part for part in parts if part)
+    return str(content)
+
+
+def content_parts_for_openai(content):
+    """Normalize content parts to OpenAI Chat Completions part types.
+
+    Chat Completions uses ``text``/``image_url`` part types, while the Responses
+    API uses ``input_text``/``input_image`` (user) and ``output_text``/
+    ``output_image`` (assistant). All of those map to ``text``/``image_url``.
+    String content is returned as-is.
+    """
+    if not isinstance(content, list):
+        return content
+    parts = []
+    for part in content:
+        if not isinstance(part, dict):
+            parts.append(part)
+            continue
+        part_type = part.get("type")
+        if part_type in {"input_text", "output_text"}:
+            parts.append({"type": "text", "text": part.get("text", "")})
+        elif part_type in {"input_image", "output_image"}:
+            image = {"url": part.get("image_url", "")}
+            if "detail" in part:
+                image["detail"] = part.get("detail")
+            parts.append({"type": "image_url", "image_url": image})
+        else:
+            parts.append(part)
+    return parts
+
+
+def content_parts_for_responses(content):
+    """Normalize content parts to Responses API part types.
+
+    The Responses API uses ``input_text``/``input_image`` part types, while Chat
+    Completions uses ``text``/``image_url``. Assistant content replayed from a
+    prior turn may arrive as ``output_text``/``output_image``; those map to
+    ``input_text``/``input_image`` as well. String content is returned as-is.
+    """
+    if not isinstance(content, list):
+        return content
+    parts = []
+    for part in content:
+        if not isinstance(part, dict):
+            parts.append(part)
+            continue
+        part_type = part.get("type")
+        if part_type in {"text", "output_text"}:
+            parts.append({"type": "input_text", "text": part.get("text", "")})
+        elif part_type in {"image_url", "output_image"}:
+            image = part.get("image_url")
+            converted = {"type": "input_image"}
+            if isinstance(image, dict):
+                converted["image_url"] = image.get("url", "")
+                if "detail" in image:
+                    converted["detail"] = image.get("detail")
+            else:
+                converted["image_url"] = image or ""
+            parts.append(converted)
+        else:
+            parts.append(part)
+    return parts
+
+
+def _parse_arguments(value):
+    """Return a JSON string for tool-call arguments across formats.
+
+    OpenAI/Responses carry arguments as a JSON string; Anthropic carries them as
+    a parsed object. The canonical form keeps arguments as a JSON string (OpenAI
+    convention), so callers that need an object parse it back.
+    """
+    if value is None:
+        return "{}"
+    if isinstance(value, str):
+        return value
+    try:
+        return json.dumps(value, separators=(",", ":"))
+    except (TypeError, ValueError):
+        return "{}"
+
+
+def _arguments_as_object(value):
+    """Return a parsed object for tool-call arguments (Anthropic convention)."""
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+            return parsed if isinstance(parsed, dict) else {}
+        except json.JSONDecodeError:
+            return {}
+    return {}
+
+
+def normalize_tool_calls_from_openai(raw):
+    if not isinstance(raw, list):
+        return []
+    calls = []
+    for item in raw:
+        if not isinstance(item, dict) or item.get("type") != "function":
+            continue
+        function = item.get("function") if isinstance(item.get("function"), dict) else {}
+        calls.append({
+            "id": item.get("id") or "call_" + secrets.token_hex(8),
+            "name": function.get("name") or "",
+            "arguments": _parse_arguments(function.get("arguments")),
+        })
+    return calls
+
+
+def normalize_tool_calls_from_anthropic(content):
+    if not isinstance(content, list):
+        return []
+    calls = []
+    for block in content:
+        if isinstance(block, dict) and block.get("type") == "tool_use":
+            calls.append({
+                "id": block.get("id") or "call_" + secrets.token_hex(8),
+                "name": block.get("name") or "",
+                "arguments": _parse_arguments(block.get("input")),
+            })
+    return calls
+
+
+def normalize_tool_calls_from_responses(output):
+    if not isinstance(output, list):
+        return []
+    calls = []
+    for item in output:
+        if isinstance(item, dict) and item.get("type") == "function_call":
+            calls.append({
+                "id": item.get("call_id") or item.get("id") or "call_" + secrets.token_hex(8),
+                "name": item.get("name") or "",
+                "arguments": _parse_arguments(item.get("arguments")),
+            })
+    return calls
+
+
+def normalize_tools_from_openai(raw):
+    if not isinstance(raw, list):
+        return []
+    tools = []
+    for item in raw:
+        if not isinstance(item, dict) or item.get("type") != "function":
+            continue
+        function = item.get("function") if isinstance(item.get("function"), dict) else {}
+        tool = {"name": function.get("name") or ""}
+        if "description" in function:
+            tool["description"] = function.get("description")
+        if "parameters" in function:
+            tool["parameters"] = function.get("parameters")
+        tools.append(tool)
+    return tools
+
+
+def normalize_tools_from_anthropic(raw):
+    if not isinstance(raw, list):
+        return []
+    tools = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        tool = {"name": item.get("name") or ""}
+        if "description" in item:
+            tool["description"] = item.get("description")
+        if "input_schema" in item:
+            tool["parameters"] = item.get("input_schema")
+        tools.append(tool)
+    return tools
+
+
+def normalize_tools_from_responses(raw):
+    if not isinstance(raw, list):
+        return []
+    tools = []
+    for item in raw:
+        if not isinstance(item, dict) or item.get("type") != "function":
+            continue
+        tool = {"name": item.get("name") or ""}
+        if "description" in item:
+            tool["description"] = item.get("description")
+        if "parameters" in item:
+            tool["parameters"] = item.get("parameters")
+        tools.append(tool)
+    return tools
+
+
+def normalize_tool_choice_from_openai(raw):
+    if raw == "none":
+        return {"mode": "none"}
+    if raw == "required":
+        return {"mode": "any"}
+    if raw == "auto" or raw is None:
+        return {"mode": "auto"}
+    if isinstance(raw, dict):
+        if raw.get("type") == "function":
+            function = raw.get("function") if isinstance(raw.get("function"), dict) else {}
+            if function.get("name"):
+                return {"mode": "tool", "name": function.get("name")}
+        if raw.get("type") == "none":
+            return {"mode": "none"}
+        if raw.get("type") == "required":
+            return {"mode": "any"}
+    return {"mode": "auto"}
+
+
+def normalize_tool_choice_from_anthropic(raw):
+    if not isinstance(raw, dict):
+        return {"mode": "auto"}
+    choice_type = raw.get("type")
+    if choice_type == "auto":
+        return {"mode": "auto"}
+    if choice_type == "any":
+        return {"mode": "any"}
+    if choice_type == "none":
+        return {"mode": "none"}
+    if choice_type == "tool" and raw.get("name"):
+        return {"mode": "tool", "name": raw.get("name")}
+    return {"mode": "auto"}
+
+
+def normalize_tool_choice_from_responses(raw):
+    if raw == "none":
+        return {"mode": "none"}
+    if raw == "required":
+        return {"mode": "any"}
+    if raw == "auto" or raw is None:
+        return {"mode": "auto"}
+    if isinstance(raw, dict):
+        if raw.get("type") == "function" and raw.get("name"):
+            return {"mode": "tool", "name": raw.get("name")}
+        if raw.get("type") == "none":
+            return {"mode": "none"}
+    return {"mode": "auto"}
+
+
+def tools_for_openai(tools):
+    return [{"type": "function", "function": tool} for tool in tools]
+
+
+def tools_for_anthropic(tools):
+    result = []
+    for tool in tools:
+        converted = {"name": tool.get("name") or ""}
+        if "description" in tool:
+            converted["description"] = tool.get("description")
+        converted["input_schema"] = tool.get("parameters") or {"type": "object", "properties": {}}
+        result.append(converted)
+    return result
+
+
+def tools_for_responses(tools):
+    result = []
+    for tool in tools:
+        converted = {"type": "function", "name": tool.get("name") or ""}
+        if "description" in tool:
+            converted["description"] = tool.get("description")
+        if "parameters" in tool:
+            converted["parameters"] = tool.get("parameters")
+        result.append(converted)
+    return result
+
+
+def tool_choice_for_openai(choice):
+    mode = choice.get("mode") if isinstance(choice, dict) else "auto"
+    if mode == "none":
+        return "none"
+    if mode == "any":
+        return "required"
+    if mode == "tool" and choice.get("name"):
+        return {"type": "function", "function": {"name": choice.get("name")}}
+    return "auto"
+
+
+def tool_choice_for_anthropic(choice):
+    mode = choice.get("mode") if isinstance(choice, dict) else "auto"
+    if mode == "none":
+        return {"type": "none"}
+    if mode == "any":
+        return {"type": "any"}
+    if mode == "tool" and choice.get("name"):
+        return {"type": "tool", "name": choice.get("name")}
+    return {"type": "auto"}
+
+
+def tool_choice_for_responses(choice):
+    mode = choice.get("mode") if isinstance(choice, dict) else "auto"
+    if mode == "none":
+        return "none"
+    if mode == "any":
+        return "required"
+    if mode == "tool" and choice.get("name"):
+        return {"type": "function", "name": choice.get("name")}
+    return "auto"
+
+
+def tool_calls_for_openai(calls):
+    return [
+        {"id": call.get("id"), "type": "function", "function": {"name": call.get("name"), "arguments": call.get("arguments")}}
+        for call in calls
+    ]
+
+
+def tool_calls_for_anthropic(calls):
+    return [
+        {"type": "tool_use", "id": call.get("id"), "name": call.get("name"), "input": _arguments_as_object(call.get("arguments"))}
+        for call in calls
+    ]
+
+
+def tool_calls_for_responses(calls):
+    return [
+        {"type": "function_call", "call_id": call.get("id"), "name": call.get("name"), "arguments": call.get("arguments")}
+        for call in calls
+    ]
+
+
+def text_blocks_from_anthropic(content):
+    """Strip tool_use/tool_result blocks, return the remaining text content.
+
+    Used when converting an Anthropic message that mixed text and tool blocks:
+    the text parts become the message content, the tool parts become tool_calls.
+    """
+    if not isinstance(content, list):
+        return content
+    parts = [block for block in content if isinstance(block, dict) and block.get("type") in {"text", "input_text", "output_text"}]
+    if not parts:
+        # No text blocks remain (e.g. a pure tool_use assistant message) -> empty string.
+        return ""
+    return parts
+
+
+def tool_result_blocks_from_anthropic(content):
+    if not isinstance(content, list):
+        return []
+    return [block for block in content if isinstance(block, dict) and block.get("type") == "tool_result"]
+
+
+def canonical_from_openai(payload):
+    messages = payload.get("messages") if isinstance(payload.get("messages"), list) else []
+    system = []
+    normal_messages = []
+    for message in messages:
+        if not isinstance(message, dict):
+            continue
+        role = message.get("role") or "user"
+        content = message.get("content", "")
+        if role in {"system", "developer"}:
+            text = stringify_content(content)
+            if text:
+                system.append(text)
+            continue
+        if role not in {"user", "assistant", "tool"}:
+            role = "user"
+        entry = {"role": role, "content": content if content is not None else ""}
+        if role == "assistant" and message.get("tool_calls"):
+            entry["tool_calls"] = normalize_tool_calls_from_openai(message.get("tool_calls"))
+        if role == "tool" and message.get("tool_call_id"):
+            entry["tool_call_id"] = message.get("tool_call_id")
+        normal_messages.append(entry)
+    return {
+        "model": payload.get("model"),
+        "system": system,
+        "messages": normal_messages,
+        "tools": normalize_tools_from_openai(payload.get("tools")),
+        "tool_choice": normalize_tool_choice_from_openai(payload.get("tool_choice")),
+        "params": dict(payload),
+    }
+
+
+def canonical_from_anthropic(payload):
+    system = []
+    raw_system = payload.get("system")
+    if isinstance(raw_system, list):
+        text = stringify_content(raw_system)
+        if text:
+            system.append(text)
+    elif raw_system:
+        system.append(str(raw_system))
+    messages = []
+    for message in (payload.get("messages") if isinstance(payload.get("messages"), list) else []):
+        if not isinstance(message, dict):
+            continue
+        role = message.get("role") if message.get("role") in {"user", "assistant"} else "user"
+        content = message.get("content", "")
+        if role == "assistant":
+            tool_calls = normalize_tool_calls_from_anthropic(content)
+            text_content = text_blocks_from_anthropic(content)
+            entry = {"role": "assistant", "content": text_content if text_content else ""}
+            if tool_calls:
+                entry["tool_calls"] = tool_calls
+            messages.append(entry)
+        elif role == "user":
+            tool_results = tool_result_blocks_from_anthropic(content)
+            if tool_results:
+                # Each tool_result block becomes its own canonical tool message so
+                # downstream formats can emit per-call results (OpenAI tool role /
+                # Responses function_call_output).
+                for block in tool_results:
+                    result_content = block.get("content", "")
+                    if isinstance(result_content, list):
+                        result_content = stringify_content(result_content)
+                    elif not isinstance(result_content, str):
+                        result_content = stringify_content(result_content)
+                    messages.append({
+                        "role": "tool",
+                        "content": result_content,
+                        "tool_call_id": block.get("tool_use_id") or "",
+                    })
+                # If the user message mixed text and tool_result, also carry the text.
+                text_content = text_blocks_from_anthropic(content)
+                if text_content:
+                    messages.append({"role": "user", "content": text_content})
+            else:
+                messages.append({"role": "user", "content": content})
+        else:
+            messages.append({"role": role, "content": content})
+    return {
+        "model": payload.get("model"),
+        "system": system,
+        "messages": messages,
+        "tools": normalize_tools_from_anthropic(payload.get("tools")),
+        "tool_choice": normalize_tool_choice_from_anthropic(payload.get("tool_choice")),
+        "params": dict(payload),
+    }
+
+
+def canonical_from_responses(payload):
+    system = []
+    instructions = payload.get("instructions")
+    if instructions:
+        system.append(str(instructions))
+    messages = []
+    input_value = payload.get("input")
+    if isinstance(input_value, str):
+        messages.append({"role": "user", "content": input_value})
+    elif isinstance(input_value, dict):
+        messages.append({
+            "role": input_value.get("role") or "user",
+            "content": input_value.get("content", ""),
+        })
+    elif isinstance(input_value, list):
+        for item in input_value:
+            if isinstance(item, str):
+                messages.append({"role": "user", "content": item})
+            elif isinstance(item, dict):
+                item_type = item.get("type")
+                if item_type == "function_call":
+                    messages.append({
+                        "role": "assistant",
+                        "content": "",
+                        "tool_calls": [{
+                            "id": item.get("call_id") or item.get("id") or "call_" + secrets.token_hex(8),
+                            "name": item.get("name") or "",
+                            "arguments": _parse_arguments(item.get("arguments")),
+                        }],
+                    })
+                elif item_type == "function_call_output":
+                    output = item.get("output", "")
+                    if not isinstance(output, str):
+                        output = stringify_content(output)
+                    messages.append({
+                        "role": "tool",
+                        "content": output,
+                        "tool_call_id": item.get("call_id") or "",
+                    })
+                else:
+                    role = item.get("role") or "user"
+                    if role not in {"user", "assistant", "system", "developer", "tool"}:
+                        role = "user"
+                    content = item.get("content", item.get("text", ""))
+                    if role in {"system", "developer"}:
+                        text = stringify_content(content)
+                        if text:
+                            system.append(text)
+                    else:
+                        messages.append({"role": role, "content": content})
+    return {
+        "model": payload.get("model"),
+        "system": system,
+        "messages": messages,
+        "tools": normalize_tools_from_responses(payload.get("tools")),
+        "tool_choice": normalize_tool_choice_from_responses(payload.get("tool_choice")),
+        "params": dict(payload),
+    }
+
+
+def canonical_request(payload, source_format):
+    if source_format == "anthropic":
+        return canonical_from_anthropic(payload)
+    if source_format == "responses":
+        return canonical_from_responses(payload)
+    return canonical_from_openai(payload)
+
+
+def copy_common_request_params(params, target, names):
+    for name in names:
+        if name in params and params.get(name) is not None:
+            target[name] = params.get(name)
+
+
+def request_to_openai(canonical):
+    params = canonical.get("params") or {}
+    payload = {"model": canonical.get("model"), "messages": []}
+    for system_message in canonical.get("system") or []:
+        payload["messages"].append({"role": "system", "content": system_message})
+    for message in canonical.get("messages") or []:
+        role = message.get("role") if message.get("role") in {"user", "assistant", "tool"} else "user"
+        content = content_parts_for_openai(message.get("content", ""))
+        # OpenAI Chat Completions requires content=null (not "") on assistant
+        # messages that carry tool_calls; empty-string content is rejected 400
+        # by DeepSeek/Kimi and other strict providers.
+        if role == "assistant" and message.get("tool_calls") and not content:
+            content = None
+        entry = {"role": role, "content": content}
+        if role == "assistant" and message.get("tool_calls"):
+            entry["tool_calls"] = tool_calls_for_openai(message.get("tool_calls"))
+        if role == "tool" and message.get("tool_call_id"):
+            entry["tool_call_id"] = message.get("tool_call_id")
+        payload["messages"].append(entry)
+    copy_common_request_params(params, payload, ("temperature", "top_p", "stop", "presence_penalty", "frequency_penalty", "n"))
+    if "max_tokens" in params:
+        payload["max_tokens"] = params.get("max_tokens")
+    elif "max_completion_tokens" in params:
+        payload["max_tokens"] = params.get("max_completion_tokens")
+    elif "max_output_tokens" in params:
+        payload["max_tokens"] = params.get("max_output_tokens")
+    if canonical.get("tools"):
+        payload["tools"] = tools_for_openai(canonical.get("tools"))
+    if canonical.get("tools") and canonical.get("tool_choice"):
+        payload["tool_choice"] = tool_choice_for_openai(canonical.get("tool_choice"))
+    payload["stream"] = False
+    return payload
+
+
+def request_to_anthropic(canonical):
+    params = canonical.get("params") or {}
+    payload = {"model": canonical.get("model"), "messages": []}
+    system_text = "\n\n".join(item for item in (canonical.get("system") or []) if item)
+    if system_text:
+        payload["system"] = system_text
+    for message in canonical.get("messages") or []:
+        role = message.get("role")
+        if role == "assistant":
+            content = message.get("content", "")
+            if message.get("tool_calls"):
+                # Anthropic expects tool_use blocks inside the same assistant
+                # content array as any text blocks.
+                blocks = list(content) if isinstance(content, list) else []
+                if isinstance(content, str) and content:
+                    blocks = [{"type": "text", "text": content}]
+                blocks.extend(tool_calls_for_anthropic(message.get("tool_calls")))
+                content = blocks
+            payload["messages"].append({"role": "assistant", "content": content})
+        elif role == "tool":
+            # Anthropic has no tool role; tool results go in a user message as
+            # tool_result content blocks keyed by the originating tool_use id.
+            tool_call_id = message.get("tool_call_id") or ""
+            result_content = message.get("content", "")
+            if not isinstance(result_content, str):
+                result_content = stringify_content(result_content)
+            payload["messages"].append({
+                "role": "user",
+                "content": [{"type": "tool_result", "tool_use_id": tool_call_id, "content": result_content}],
+            })
+        else:
+            role = "user" if role not in {"user", "assistant"} else role
+            payload["messages"].append({"role": role, "content": message.get("content", "")})
+    if "max_tokens" in params:
+        payload["max_tokens"] = params.get("max_tokens")
+    elif "max_completion_tokens" in params:
+        payload["max_tokens"] = params.get("max_completion_tokens")
+    elif "max_output_tokens" in params:
+        payload["max_tokens"] = params.get("max_output_tokens")
+    else:
+        payload["max_tokens"] = 4096
+    copy_common_request_params(params, payload, ("temperature", "top_p", "stop_sequences"))
+    if "stop" in params and "stop_sequences" not in payload:
+        stop = params.get("stop")
+        payload["stop_sequences"] = stop if isinstance(stop, list) else [stop]
+    if canonical.get("tools"):
+        payload["tools"] = tools_for_anthropic(canonical.get("tools"))
+    if canonical.get("tools") and canonical.get("tool_choice"):
+        payload["tool_choice"] = tool_choice_for_anthropic(canonical.get("tool_choice"))
+    payload["stream"] = False
+    return payload
+
+
+def request_to_responses(canonical):
+    params = canonical.get("params") or {}
+    payload = {"model": canonical.get("model")}
+    system_text = "\n\n".join(item for item in (canonical.get("system") or []) if item)
+    if system_text:
+        payload["instructions"] = system_text
+    input_items = []
+    for message in canonical.get("messages") or []:
+        role = message.get("role")
+        if role == "assistant" and message.get("tool_calls"):
+            # Each tool call becomes its own function_call input item.
+            for call in tool_calls_for_responses(message.get("tool_calls")):
+                input_items.append(call)
+        elif role == "tool" and message.get("tool_call_id"):
+            input_items.append({
+                "type": "function_call_output",
+                "call_id": message.get("tool_call_id") or "",
+                "output": message.get("content", "") if isinstance(message.get("content", ""), str) else stringify_content(message.get("content", "")),
+            })
+        else:
+            role = "user" if role not in {"user", "assistant"} else role
+            input_items.append({"role": role, "content": content_parts_for_responses(message.get("content", ""))})
+    payload["input"] = input_items
+    copy_common_request_params(params, payload, ("temperature", "top_p"))
+    if "max_output_tokens" in params:
+        payload["max_output_tokens"] = params.get("max_output_tokens")
+    elif "max_tokens" in params:
+        payload["max_output_tokens"] = params.get("max_tokens")
+    elif "max_completion_tokens" in params:
+        payload["max_output_tokens"] = params.get("max_completion_tokens")
+    if canonical.get("tools"):
+        payload["tools"] = tools_for_responses(canonical.get("tools"))
+    if canonical.get("tools") and canonical.get("tool_choice"):
+        payload["tool_choice"] = tool_choice_for_responses(canonical.get("tool_choice"))
+    payload["stream"] = False
+    return payload
+
+
+def convert_request_payload(payload, source_format, target_format):
+    if source_format == target_format or not isinstance(payload, dict):
+        return payload
+    canonical = canonical_request(payload, source_format)
+    if target_format == "anthropic":
+        return request_to_anthropic(canonical)
+    if target_format == "responses":
+        return request_to_responses(canonical)
+    return request_to_openai(canonical)
+
+
+def normalize_openai_usage(usage):
+    usage = usage if isinstance(usage, dict) else {}
+    input_tokens = usage.get("prompt_tokens", usage.get("input_tokens", 0)) or 0
+    output_tokens = usage.get("completion_tokens", usage.get("output_tokens", 0)) or 0
+    total_tokens = usage.get("total_tokens", input_tokens + output_tokens) or 0
+    return {"prompt_tokens": input_tokens, "completion_tokens": output_tokens, "total_tokens": total_tokens}
+
+
+def normalize_anthropic_usage(usage):
+    usage = usage if isinstance(usage, dict) else {}
+    input_tokens = usage.get("input_tokens", usage.get("prompt_tokens", 0)) or 0
+    output_tokens = usage.get("output_tokens", usage.get("completion_tokens", 0)) or 0
+    result = {"input_tokens": input_tokens, "output_tokens": output_tokens}
+    for name in ("cache_creation_input_tokens", "cache_read_input_tokens"):
+        if name in usage:
+            result[name] = usage.get(name) or 0
+    return result
+
+
+def normalize_responses_usage(usage):
+    usage = usage if isinstance(usage, dict) else {}
+    input_tokens = usage.get("input_tokens", usage.get("prompt_tokens", 0)) or 0
+    output_tokens = usage.get("output_tokens", usage.get("completion_tokens", 0)) or 0
+    total_tokens = usage.get("total_tokens", input_tokens + output_tokens) or 0
+    return {"input_tokens": input_tokens, "output_tokens": output_tokens, "total_tokens": total_tokens}
+
+
+def response_text_from_openai(payload):
+    choices = payload.get("choices") if isinstance(payload.get("choices"), list) else []
+    if not choices or not isinstance(choices[0], dict):
+        return ""
+    message = choices[0].get("message") if isinstance(choices[0].get("message"), dict) else {}
+    return stringify_content(message.get("content", ""))
+
+
+def response_text_from_anthropic(payload):
+    content = payload.get("content", "")
+    if isinstance(content, list):
+        # Keep only text blocks; tool_use blocks are handled as tool_calls.
+        text_blocks = [block for block in content if isinstance(block, dict) and block.get("type") == "text"]
+        return stringify_content(text_blocks)
+    return stringify_content(content)
+
+
+def response_text_from_responses(payload):
+    if isinstance(payload.get("output_text"), str):
+        return payload.get("output_text")
+    texts = []
+    for output in (payload.get("output") if isinstance(payload.get("output"), list) else []):
+        if not isinstance(output, dict):
+            continue
+        # function_call output items carry no text; they are handled as tool_calls.
+        if output.get("type") == "function_call":
+            continue
+        content = output.get("content")
+        text = stringify_content(content)
+        if text:
+            texts.append(text)
+    return "\n".join(texts)
+
+
+def canonical_response(payload, source_format):
+    if source_format == "anthropic":
+        text = response_text_from_anthropic(payload)
+        tool_calls = normalize_tool_calls_from_anthropic(payload.get("content", ""))
+        usage = payload.get("usage") if isinstance(payload.get("usage"), dict) else {}
+        stop_reason = payload.get("stop_reason") or ("tool_calls" if tool_calls else "stop")
+        return {
+            "id": payload.get("id") or "msg_" + secrets.token_hex(12),
+            "model": payload.get("model"),
+            "text": text,
+            "tool_calls": tool_calls,
+            "usage": usage,
+            "stop_reason": stop_reason,
+        }
+    if source_format == "responses":
+        text = response_text_from_responses(payload)
+        tool_calls = normalize_tool_calls_from_responses(payload.get("output"))
+        usage = payload.get("usage") if isinstance(payload.get("usage"), dict) else {}
+        status = payload.get("status")
+        if status == "incomplete":
+            stop_reason = "max_tokens"
+        elif tool_calls:
+            stop_reason = "tool_calls"
+        else:
+            stop_reason = "stop"
+        return {
+            "id": payload.get("id") or "resp_" + secrets.token_hex(12),
+            "model": payload.get("model"),
+            "text": text,
+            "tool_calls": tool_calls,
+            "usage": usage,
+            "stop_reason": stop_reason,
+        }
+    choices = payload.get("choices") if isinstance(payload.get("choices"), list) else []
+    message = choices[0].get("message") if choices and isinstance(choices[0], dict) else {}
+    finish_reason = choices[0].get("finish_reason") if choices and isinstance(choices[0], dict) else "stop"
+    tool_calls = normalize_tool_calls_from_openai(message.get("tool_calls"))
+    return {
+        "id": payload.get("id") or "chatcmpl-" + secrets.token_hex(12),
+        "model": payload.get("model"),
+        "text": response_text_from_openai(payload),
+        "tool_calls": tool_calls,
+        "usage": payload.get("usage") if isinstance(payload.get("usage"), dict) else {},
+        "stop_reason": finish_reason or ("tool_calls" if tool_calls else "stop"),
+    }
+
+
+def openai_stop_reason(reason):
+    if reason in {"end_turn", "stop_sequence"}:
+        return "stop"
+    if reason == "max_tokens":
+        return "length"
+    if reason == "tool_use":
+        return "tool_calls"
+    return reason or "stop"
+
+
+def anthropic_stop_reason(reason):
+    if reason == "stop":
+        return "end_turn"
+    if reason == "length":
+        return "max_tokens"
+    if reason == "tool_calls":
+        return "tool_use"
+    return reason or "end_turn"
+
+
+def response_to_openai(canonical):
+    tool_calls = canonical.get("tool_calls") or []
+    message = {"role": "assistant", "content": canonical.get("text") or ""}
+    if tool_calls:
+        message["tool_calls"] = tool_calls_for_openai(tool_calls)
+        # OpenAI expects null content when the assistant only called tools.
+        if not message["content"]:
+            message["content"] = None
+    return {
+        "id": "chatcmpl-" + secrets.token_hex(12),
+        "object": "chat.completion",
+        "created": int(time.time()),
+        "model": canonical.get("model") or "",
+        "choices": [{
+            "index": 0,
+            "message": message,
+            "finish_reason": openai_stop_reason(canonical.get("stop_reason")),
+        }],
+        "usage": normalize_openai_usage(canonical.get("usage")),
+    }
+
+
+def response_to_anthropic(canonical):
+    tool_calls = canonical.get("tool_calls") or []
+    content = []
+    if canonical.get("text"):
+        content.append({"type": "text", "text": canonical.get("text")})
+    if tool_calls:
+        content.extend(tool_calls_for_anthropic(tool_calls))
+    if not content:
+        content.append({"type": "text", "text": ""})
+    return {
+        "id": "msg_" + secrets.token_hex(12),
+        "type": "message",
+        "role": "assistant",
+        "model": canonical.get("model") or "",
+        "content": content,
+        "stop_reason": anthropic_stop_reason(canonical.get("stop_reason")),
+        "stop_sequence": None,
+        "usage": normalize_anthropic_usage(canonical.get("usage")),
+    }
+
+
+def response_to_responses(canonical):
+    text = canonical.get("text") or ""
+    tool_calls = canonical.get("tool_calls") or []
+    stop_reason = canonical.get("stop_reason")
+    status = "incomplete" if stop_reason == "max_tokens" else "completed"
+    output = []
+    if text:
+        output.append({
+            "id": "msg_" + secrets.token_hex(12),
+            "type": "message",
+            "status": status,
+            "role": "assistant",
+            "content": [{"type": "output_text", "text": text, "annotations": []}],
+        })
+    for call in tool_calls:
+        output.append({
+            "id": "fc_" + secrets.token_hex(12),
+            "type": "function_call",
+            "status": status,
+            "call_id": call.get("id"),
+            "name": call.get("name"),
+            "arguments": call.get("arguments"),
+        })
+    if not output:
+        output.append({
+            "id": "msg_" + secrets.token_hex(12),
+            "type": "message",
+            "status": status,
+            "role": "assistant",
+            "content": [{"type": "output_text", "text": "", "annotations": []}],
+        })
+    return {
+        "id": "resp_" + secrets.token_hex(12),
+        "object": "response",
+        "created_at": int(time.time()),
+        "status": status,
+        "model": canonical.get("model") or "",
+        "output": output,
+        "output_text": text,
+        "usage": normalize_responses_usage(canonical.get("usage")),
+    }
+
+
+def convert_response_payload(payload, source_format, target_format):
+    if source_format == target_format or not isinstance(payload, dict):
+        return payload
+    canonical = canonical_response(payload, source_format)
+    if target_format == "anthropic":
+        return response_to_anthropic(canonical)
+    if target_format == "responses":
+        return response_to_responses(canonical)
+    return response_to_openai(canonical)
+
+
+def _responses_sse(event_type, data):
+    """Format one Responses API SSE event with an event: line + data: line."""
+    return ("event: " + event_type + "\ndata: " + json.dumps(data, ensure_ascii=False) + "\n\n").encode("utf-8")
+
+
+def _anthropic_sse(event_type, data):
+    return ("event: " + event_type + "\ndata: " + json.dumps(data, ensure_ascii=False) + "\n\n").encode("utf-8")
+
+
+def _openai_chat_sse(data):
+    return ("data: " + json.dumps(data, ensure_ascii=False) + "\n\n").encode("utf-8")
+
+
+class _StreamClientDisconnected(Exception):
+    """Raised when the client disconnects mid-stream; used to stop writing cleanly."""
+
+
+def openai_reasoning_delta(delta):
+    if not isinstance(delta, dict):
+        return ""
+    for name in ("reasoning_content", "reasoning", "thinking"):
+        value = delta.get(name)
+        if isinstance(value, str) and value:
+            return value
+    return ""
+
+
+def openai_reasoning_signature_delta(delta):
+    if not isinstance(delta, dict):
+        return ""
+    for name in ("reasoning_signature", "thinking_signature", "signature"):
+        value = delta.get(name)
+        if isinstance(value, str) and value:
+            return value
+    return ""
+
+
+def stream_chat_to_responses_sse(handler, stdout, status, resp_id, model):
+    """Convert a streaming Chat Completions SSE response to Responses API SSE.
+
+    Reads Chat Completions chunks from ``stdout`` (a curl subprocess pipe) and
+    writes Responses API SSE events to ``handler.wfile`` in real time. This is
+    the streaming counterpart of response_to_responses: the same lifecycle
+    events codex's SDK expects (response.created → output_item.added →
+    output_text.delta → output_item.done → response.completed).
+
+    Adapted from the event-sequence approach in erubescent/codex-zai-proxy,
+    but synchronous and integrated with the relay's curl transport.
+    """
+    created = int(time.time())
+    output_index = 0
+    msg_id = "msg_" + secrets.token_hex(12)
+    text_started = False
+    full_text = ""
+    tool_calls_map = {}
+    usage_info = {}
+    buffer = b""
+
+    def write(event_type, data):
+        try:
+            handler.wfile.write(_responses_sse(event_type, data))
+            handler.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            raise _StreamClientDisconnected()
+
+    # Phase 0: response.created + response.in_progress
+    empty_response = {
+        "id": resp_id,
+        "object": "response",
+        "created_at": created,
+        "status": "in_progress",
+        "model": model,
+        "output": [],
+        "usage": None,
+    }
+    write("response.created", {"type": "response.created", "response": empty_response})
+    write("response.in_progress", {"type": "response.in_progress", "response": empty_response})
+
+    # If the upstream returned an error status, emit response.failed and stop.
+    if status >= 400:
+        write("response.failed", {
+            "type": "response.failed",
+            "response": {
+                "id": resp_id,
+                "object": "response",
+                "created_at": created,
+                "status": "failed",
+                "model": model,
+                "output": [],
+                "error": {"code": "server_error", "message": "upstream returned status %d" % status},
+            },
+        })
+        handler.wfile.write(b"data: [DONE]\n\n")
+        handler.wfile.flush()
+        return
+
+    def close_text_item():
+        nonlocal text_started, output_index
+        if not text_started:
+            return
+        write("response.output_item.done", {
+            "type": "response.output_item.done",
+            "output_index": output_index,
+            "item": {
+                "id": msg_id,
+                "type": "message",
+                "role": "assistant",
+                "status": "completed",
+                "content": [{"type": "output_text", "text": full_text, "annotations": []}],
+            },
+        })
+        output_index += 1
+        text_started = False
+
+    # Read the SSE stream incrementally from curl's stdout.
+    done = False
+    while not done:
+        chunk = stdout.read1(64 * 1024)
+        if not chunk:
+            break
+        buffer += chunk
+        # Process complete lines (SSE events are separated by \n\n, lines by \n).
+        while b"\n" in buffer:
+            line, buffer = buffer.split(b"\n", 1)
+            line = line.strip()
+            if not line.startswith(b"data:"):
+                continue
+            data_str = line[5:].strip().decode("utf-8", errors="replace")
+            if data_str == "[DONE]":
+                done = True  # upstream finished; stop reading
+                break
+            try:
+                parsed = json.loads(data_str)
+            except json.JSONDecodeError:
+                continue
+            if parsed.get("usage"):
+                usage_info = parsed.get("usage")
+            choices = parsed.get("choices") if isinstance(parsed.get("choices"), list) else []
+            if not choices:
+                continue
+            delta = choices[0].get("delta") if isinstance(choices[0], dict) else {}
+            finish_reason = choices[0].get("finish_reason") if isinstance(choices[0], dict) else None
+
+            # Text content delta
+            content = delta.get("content") if isinstance(delta, dict) else None
+            if content:
+                if not text_started:
+                    write("response.output_item.added", {
+                        "type": "response.output_item.added",
+                        "output_index": output_index,
+                        "item": {"id": msg_id, "type": "message", "role": "assistant", "status": "in_progress", "content": []},
+                    })
+                    text_started = True
+                full_text += content
+                write("response.output_text.delta", {
+                    "type": "response.output_text.delta",
+                    "item_id": msg_id,
+                    "output_index": output_index,
+                    "content_index": 0,
+                    "delta": content,
+                })
+
+            # Tool call deltas (split across chunks, tracked by index)
+            tool_calls = delta.get("tool_calls") if isinstance(delta, dict) else None
+            if isinstance(tool_calls, list):
+                for tc in tool_calls:
+                    if not isinstance(tc, dict):
+                        continue
+                    tc_index = tc.get("index", 0)
+                    if tc_index not in tool_calls_map:
+                        # First chunk for this tool call: close any open text item, then open function_call.
+                        close_text_item()
+                        tc_id = tc.get("id") or "call_" + secrets.token_hex(8)
+                        fn = tc.get("function") if isinstance(tc.get("function"), dict) else {}
+                        tool_calls_map[tc_index] = {
+                            "call_id": tc_id,
+                            "name": fn.get("name", ""),
+                            "arguments": fn.get("arguments", ""),
+                            "output_index": output_index,
+                        }
+                        write("response.output_item.added", {
+                            "type": "response.output_item.added",
+                            "output_index": output_index,
+                            "item": {
+                                "id": tc_id,
+                                "type": "function_call",
+                                "call_id": tc_id,
+                                "name": fn.get("name", ""),
+                                "arguments": "",
+                                "status": "in_progress",
+                            },
+                        })
+                        output_index += 1
+                    else:
+                        fn = tc.get("function") if isinstance(tc.get("function"), dict) else {}
+                        if fn.get("arguments"):
+                            tool_calls_map[tc_index]["arguments"] += fn.get("arguments", "")
+                            write("response.function_call_arguments.delta", {
+                                "type": "response.function_call_arguments.delta",
+                                "item_id": tool_calls_map[tc_index]["call_id"],
+                                "output_index": tool_calls_map[tc_index]["output_index"],
+                                "delta": fn.get("arguments", ""),
+                            })
+
+            # Finish: close all open items.
+            if finish_reason:
+                close_text_item()
+                for idx in sorted(tool_calls_map.keys()):
+                    tc = tool_calls_map[idx]
+                    write("response.function_call_arguments.done", {
+                        "type": "response.function_call_arguments.done",
+                        "item_id": tc["call_id"],
+                        "output_index": tc["output_index"],
+                        "arguments": tc["arguments"],
+                    })
+                    write("response.output_item.done", {
+                        "type": "response.output_item.done",
+                        "output_index": tc["output_index"],
+                        "item": {
+                            "id": tc["call_id"],
+                            "type": "function_call",
+                            "call_id": tc["call_id"],
+                            "name": tc["name"],
+                            "arguments": tc["arguments"],
+                            "status": "completed",
+                        },
+                    })
+                tool_calls_map.clear()
+
+    # Stream ended: close any still-open items (some models omit finish_reason).
+    close_text_item()
+    for idx in sorted(tool_calls_map.keys()):
+        tc = tool_calls_map[idx]
+        write("response.function_call_arguments.done", {
+            "type": "response.function_call_arguments.done",
+            "item_id": tc["call_id"],
+            "output_index": tc["output_index"],
+            "arguments": tc["arguments"],
+        })
+        write("response.output_item.done", {
+            "type": "response.output_item.done",
+            "output_index": tc["output_index"],
+            "item": {
+                "id": tc["call_id"],
+                "type": "function_call",
+                "call_id": tc["call_id"],
+                "name": tc["name"],
+                "arguments": tc["arguments"],
+                "status": "completed",
+            },
+        })
+
+    # Build the final output array for response.completed.
+    output_items = []
+    if full_text:
+        output_items.append({
+            "id": msg_id,
+            "type": "message",
+            "role": "assistant",
+            "status": "completed",
+            "content": [{"type": "output_text", "text": full_text, "annotations": []}],
+        })
+    for idx in sorted(tool_calls_map.keys()):
+        tc = tool_calls_map[idx]
+        output_items.append({
+            "id": tc["call_id"],
+            "type": "function_call",
+            "call_id": tc["call_id"],
+            "name": tc["name"],
+            "arguments": tc["arguments"],
+            "status": "completed",
+        })
+
+    usage = normalize_responses_usage(usage_info)
+    write("response.completed", {
+        "type": "response.completed",
+        "response": {
+            "id": resp_id,
+            "object": "response",
+            "created_at": created,
+            "status": "completed",
+            "model": model,
+            "output": output_items,
+            "usage": usage,
+        },
+    })
+    handler.wfile.write(b"data: [DONE]\n\n")
+    handler.wfile.flush()
+
+
+def stream_chat_to_anthropic_sse(handler, stdout, status, msg_id, model):
+    """Convert OpenAI Chat Completions SSE into Anthropic Messages SSE."""
+    buffer = b""
+    content_index = 0
+    thinking_open = False
+    text_open = False
+    tool_blocks = {}
+    usage_info = {}
+    stop_reason = None
+
+    def write(event_type, data):
+        try:
+            handler.wfile.write(_anthropic_sse(event_type, data))
+            handler.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            raise _StreamClientDisconnected()
+
+    def close_thinking_block():
+        nonlocal thinking_open, content_index
+        if not thinking_open:
+            return
+        write("content_block_stop", {"type": "content_block_stop", "index": content_index})
+        content_index += 1
+        thinking_open = False
+
+    def close_text_block():
+        nonlocal text_open, content_index
+        if not text_open:
+            return
+        write("content_block_stop", {"type": "content_block_stop", "index": content_index})
+        content_index += 1
+        text_open = False
+
+    def close_tool_blocks():
+        nonlocal content_index
+        for tool_index in sorted(tool_blocks.keys()):
+            block = tool_blocks[tool_index]
+            if block.get("open"):
+                write("content_block_stop", {"type": "content_block_stop", "index": block["content_index"]})
+                block["open"] = False
+        content_index = max([content_index] + [block["content_index"] + 1 for block in tool_blocks.values()])
+
+    write("message_start", {
+        "type": "message_start",
+        "message": {
+            "id": msg_id,
+            "type": "message",
+            "role": "assistant",
+            "model": model or "",
+            "content": [],
+            "stop_reason": None,
+            "stop_sequence": None,
+            "usage": {"input_tokens": 0, "output_tokens": 0},
+        },
+    })
+
+    if status >= 400:
+        write("message_delta", {
+            "type": "message_delta",
+            "delta": {"stop_reason": "end_turn", "stop_sequence": None},
+            "usage": {"output_tokens": 0},
+        })
+        write("message_stop", {"type": "message_stop"})
+        return
+
+    done = False
+    while not done:
+        chunk = stdout.read1(64 * 1024)
+        if not chunk:
+            break
+        buffer += chunk
+        while b"\n" in buffer:
+            line, buffer = buffer.split(b"\n", 1)
+            line = line.strip()
+            if not line.startswith(b"data:"):
+                continue
+            data_str = line[5:].strip().decode("utf-8", errors="replace")
+            if data_str == "[DONE]":
+                done = True
+                break
+            try:
+                parsed = json.loads(data_str)
+            except json.JSONDecodeError:
+                continue
+            if parsed.get("model"):
+                model = parsed.get("model") or model
+            if isinstance(parsed.get("usage"), dict):
+                usage_info.update(parsed.get("usage"))
+            choices = parsed.get("choices") if isinstance(parsed.get("choices"), list) else []
+            if not choices or not isinstance(choices[0], dict):
+                continue
+            choice = choices[0]
+            delta = choice.get("delta") if isinstance(choice.get("delta"), dict) else {}
+            if choice.get("finish_reason"):
+                stop_reason = choice.get("finish_reason")
+
+            reasoning = openai_reasoning_delta(delta)
+            if reasoning:
+                close_text_block()
+                close_tool_blocks()
+                if not thinking_open:
+                    write("content_block_start", {
+                        "type": "content_block_start",
+                        "index": content_index,
+                        "content_block": {"type": "thinking", "thinking": ""},
+                    })
+                    thinking_open = True
+                write("content_block_delta", {
+                    "type": "content_block_delta",
+                    "index": content_index,
+                    "delta": {"type": "thinking_delta", "thinking": reasoning},
+                })
+            signature = openai_reasoning_signature_delta(delta)
+            if signature and thinking_open:
+                write("content_block_delta", {
+                    "type": "content_block_delta",
+                    "index": content_index,
+                    "delta": {"type": "signature_delta", "signature": signature},
+                })
+
+            content = delta.get("content")
+            if content:
+                if not text_open:
+                    close_thinking_block()
+                    close_tool_blocks()
+                    write("content_block_start", {
+                        "type": "content_block_start",
+                        "index": content_index,
+                        "content_block": {"type": "text", "text": ""},
+                    })
+                    text_open = True
+                write("content_block_delta", {
+                    "type": "content_block_delta",
+                    "index": content_index,
+                    "delta": {"type": "text_delta", "text": content},
+                })
+
+            tool_calls = delta.get("tool_calls")
+            if isinstance(tool_calls, list):
+                close_thinking_block()
+                close_text_block()
+                for tool_call in tool_calls:
+                    if not isinstance(tool_call, dict):
+                        continue
+                    tool_index = tool_call.get("index", 0)
+                    function = tool_call.get("function") if isinstance(tool_call.get("function"), dict) else {}
+                    if tool_index not in tool_blocks:
+                        tool_blocks[tool_index] = {
+                            "content_index": content_index,
+                            "id": tool_call.get("id") or "call_" + secrets.token_hex(8),
+                            "name": function.get("name") or "",
+                            "open": True,
+                        }
+                        write("content_block_start", {
+                            "type": "content_block_start",
+                            "index": content_index,
+                            "content_block": {
+                                "type": "tool_use",
+                                "id": tool_blocks[tool_index]["id"],
+                                "name": tool_blocks[tool_index]["name"],
+                                "input": {},
+                            },
+                        })
+                        content_index += 1
+                    elif function.get("name") and not tool_blocks[tool_index].get("name"):
+                        tool_blocks[tool_index]["name"] = function.get("name")
+                    arguments = function.get("arguments")
+                    if arguments:
+                        write("content_block_delta", {
+                            "type": "content_block_delta",
+                            "index": tool_blocks[tool_index]["content_index"],
+                            "delta": {"type": "input_json_delta", "partial_json": arguments},
+                        })
+
+    close_thinking_block()
+    close_text_block()
+    close_tool_blocks()
+    usage = normalize_anthropic_usage(usage_info)
+    write("message_delta", {
+        "type": "message_delta",
+        "delta": {"stop_reason": anthropic_stop_reason(stop_reason), "stop_sequence": None},
+        "usage": {"output_tokens": usage.get("output_tokens", 0)},
+    })
+    write("message_stop", {"type": "message_stop"})
+
+
+def stream_anthropic_to_openai_sse(handler, stdout, status, chat_id, model):
+    """Convert Anthropic Messages SSE into OpenAI Chat Completions SSE."""
+    created = int(time.time())
+    buffer = b""
+    block_to_tool_index = {}
+    thinking_blocks = set()
+    tool_call_count = 0
+    usage_info = {}
+    stop_reason = None
+
+    def write_chunk(delta, finish_reason=None, usage=None):
+        payload = {
+            "id": chat_id,
+            "object": "chat.completion.chunk",
+            "created": created,
+            "model": model or "",
+            "choices": [{
+                "index": 0,
+                "delta": delta,
+                "finish_reason": finish_reason,
+            }],
+        }
+        if usage is not None:
+            payload["usage"] = usage
+        try:
+            handler.wfile.write(_openai_chat_sse(payload))
+            handler.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            raise _StreamClientDisconnected()
+
+    if status >= 400:
+        write_chunk({"role": "assistant"}, finish_reason="stop")
+        handler.wfile.write(b"data: [DONE]\n\n")
+        handler.wfile.flush()
+        return
+
+    write_chunk({"role": "assistant"})
+
+    done = False
+    while not done:
+        chunk = stdout.read1(64 * 1024)
+        if not chunk:
+            break
+        buffer += chunk
+        while b"\n" in buffer:
+            line, buffer = buffer.split(b"\n", 1)
+            line = line.strip()
+            if not line.startswith(b"data:"):
+                continue
+            data_str = line[5:].strip().decode("utf-8", errors="replace")
+            if data_str == "[DONE]":
+                done = True
+                break
+            try:
+                parsed = json.loads(data_str)
+            except json.JSONDecodeError:
+                continue
+            event_type = parsed.get("type")
+            if event_type == "message_start":
+                message = parsed.get("message") if isinstance(parsed.get("message"), dict) else {}
+                model = message.get("model") or model
+                if isinstance(message.get("usage"), dict):
+                    usage_info.update(message.get("usage"))
+            elif event_type == "content_block_start":
+                block_index = parsed.get("index")
+                block = parsed.get("content_block") if isinstance(parsed.get("content_block"), dict) else {}
+                if block.get("type") == "tool_use":
+                    tool_index = tool_call_count
+                    tool_call_count += 1
+                    block_to_tool_index[block_index] = tool_index
+                    write_chunk({
+                        "tool_calls": [{
+                            "index": tool_index,
+                            "id": block.get("id") or "call_" + secrets.token_hex(8),
+                            "type": "function",
+                            "function": {
+                                "name": block.get("name") or "",
+                                "arguments": "",
+                            },
+                        }],
+                    })
+                elif block.get("type") == "thinking":
+                    thinking_blocks.add(block_index)
+            elif event_type == "content_block_delta":
+                block_index = parsed.get("index")
+                delta = parsed.get("delta") if isinstance(parsed.get("delta"), dict) else {}
+                if delta.get("type") == "text_delta":
+                    text = delta.get("text") or ""
+                    if text:
+                        write_chunk({"content": text})
+                elif delta.get("type") == "thinking_delta":
+                    thinking = delta.get("thinking") or ""
+                    if thinking:
+                        thinking_blocks.add(block_index)
+                        write_chunk({"reasoning_content": thinking})
+                elif delta.get("type") == "signature_delta":
+                    signature = delta.get("signature") or ""
+                    if signature and block_index in thinking_blocks:
+                        write_chunk({"reasoning_signature": signature})
+                elif delta.get("type") == "input_json_delta":
+                    partial = delta.get("partial_json") or ""
+                    if partial and block_index in block_to_tool_index:
+                        write_chunk({
+                            "tool_calls": [{
+                                "index": block_to_tool_index[block_index],
+                                "function": {"arguments": partial},
+                            }],
+                        })
+            elif event_type == "message_delta":
+                delta = parsed.get("delta") if isinstance(parsed.get("delta"), dict) else {}
+                stop_reason = delta.get("stop_reason") or stop_reason
+                if isinstance(parsed.get("usage"), dict):
+                    usage_info.update(parsed.get("usage"))
+            elif event_type == "message_stop":
+                done = True
+                break
+
+    usage = normalize_openai_usage(usage_info) if usage_info else None
+    write_chunk({}, finish_reason=openai_stop_reason(stop_reason), usage=usage)
+    handler.wfile.write(b"data: [DONE]\n\n")
+    handler.wfile.flush()
+
+
+def maybe_convert_response_body(response_body, content_type, status, upstream_format, incoming_format):
+    if upstream_format == incoming_format or status >= 400:
+        return response_body, content_type
+    if "json" not in (content_type or "").lower():
+        return response_body, content_type
+    try:
+        payload = json.loads(response_body.decode("utf-8"))
+    except Exception:
+        return response_body, content_type
+    converted = convert_response_payload(payload, upstream_format, incoming_format)
+    return json_bytes(converted), "application/json"
 
 
 def parse_curl_response(raw):
@@ -1076,7 +3052,6 @@ class ApiRelayHandler(BaseHTTPRequestHandler):
             model_ids = sorted(
                 name for name, model in config["models"].items()
                 if model.get("enabled", True)
-                and _provider_type(config, model.get("provider") or config.get("default_provider")) == "openai"
             )
             self.send_json(200, {"object": "list", "data": [public_model_entry(model_id) for model_id in model_ids]})
             return
@@ -1178,10 +3153,6 @@ class ApiRelayHandler(BaseHTTPRequestHandler):
         if not provider.get("base_url"):
             raise ValueError(f"Provider {provider_name!r} has no base_url.")
 
-        provider_type = provider.get("type", "openai")
-        if provider_type != protocol:
-            raise ValueError(f"Provider {provider_name!r} is {provider_type}, not {protocol}.")
-
         return provider_name, provider, upstream_model
 
     def build_upstream_headers(self, provider, body, protocol):
@@ -1208,7 +3179,9 @@ class ApiRelayHandler(BaseHTTPRequestHandler):
             headers[name] = value
         return headers
 
-    def proxy_with_curl(self, target_url, headers, body, method, api_key, protocol, payload, usage_context, original_model=None):
+    def proxy_with_curl(self, target_url, headers, body, method, api_key, protocol, payload, usage_context, original_model=None, incoming_format=None, streaming_conversion=False):
+        incoming_format = incoming_format or protocol
+        converting = incoming_format != protocol
         curl_headers = dict(headers)
         curl_headers.setdefault(
             "User-Agent",
@@ -1248,21 +3221,62 @@ class ApiRelayHandler(BaseHTTPRequestHandler):
             )
             status, response_headers = self.read_curl_response_headers(process.stdout)
             content_type = response_headers.get("Content-Type", response_headers.get("content-type", ""))
-            self.send_response(status)
-            for name, value in response_headers.items():
-                lower = name.lower()
-                if lower in HOP_BY_HOP_HEADERS or lower == "content-length":
-                    continue
-                self.send_header(name, value)
-            self.add_cors_headers()
-            self.end_headers()
+            if streaming_conversion:
+                # Send SSE headers immediately, then stream-convert upstream SSE
+                # chunks as they arrive from curl's stdout.
+                self.send_response(status if status < 400 else 200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "close")
+                self.close_connection = True
+                self.add_cors_headers()
+                self.end_headers()
+                resp_id = "resp_" + secrets.token_hex(12)
+                model_name = payload.get("model") if isinstance(payload, dict) else ""
+                try:
+                    if streaming_conversion == "chat_to_responses":
+                        stream_chat_to_responses_sse(self, process.stdout, status, resp_id, model_name)
+                    elif streaming_conversion == "chat_to_anthropic":
+                        stream_chat_to_anthropic_sse(self, process.stdout, status, "msg_" + secrets.token_hex(12), model_name)
+                    elif streaming_conversion == "anthropic_to_openai":
+                        stream_anthropic_to_openai_sse(self, process.stdout, status, "chatcmpl-" + secrets.token_hex(12), model_name)
+                except _StreamClientDisconnected:
+                    pass  # client gone; nothing more to write
+                stderr_body = process.stderr.read() if process.stderr else b""
+                process.wait(timeout=5)
+                self.log_upstream_error(status, protocol, payload, b"", original_model)
+                return
+            sent_headers = False
             while True:
                 chunk = process.stdout.read1(64 * 1024)
                 if not chunk:
                     break
                 response_body.extend(chunk)
-                self.wfile.write(chunk)
-                self.wfile.flush()
+                if not converting:
+                    if not sent_headers:
+                        self.send_response(status)
+                        for name, value in response_headers.items():
+                            lower = name.lower()
+                            if lower in HOP_BY_HOP_HEADERS or lower == "content-length":
+                                continue
+                            self.send_header(name, value)
+                        self.add_cors_headers()
+                        self.end_headers()
+                        sent_headers = True
+                    try:
+                        self.wfile.write(chunk)
+                        self.wfile.flush()
+                    except (BrokenPipeError, ConnectionResetError):
+                        raise _StreamClientDisconnected()
+            if not converting and not sent_headers:
+                self.send_response(status)
+                for name, value in response_headers.items():
+                    lower = name.lower()
+                    if lower in HOP_BY_HOP_HEADERS or lower == "content-length":
+                        continue
+                    self.send_header(name, value)
+                self.add_cors_headers()
+                self.end_headers()
             stderr_body = process.stderr.read() if process.stderr else b""
             returncode = process.wait(timeout=5)
         finally:
@@ -1284,6 +3298,19 @@ class ApiRelayHandler(BaseHTTPRequestHandler):
             self.log_message("curl_transport_error path=%s exit=%s stderr=%s", urllib.parse.urlsplit(self.path).path, returncode, message)
             if not response_body:
                 self.log_upstream_error(502, protocol, payload, message.encode("utf-8"), original_model)
+        if converting:
+            converted_body, converted_content_type = maybe_convert_response_body(bytes(response_body), content_type, status, protocol, incoming_format)
+            self.send_response(status)
+            for name, value in response_headers.items():
+                lower = name.lower()
+                if lower in HOP_BY_HOP_HEADERS or lower in {"content-length", "content-type"}:
+                    continue
+                self.send_header(name, value)
+            self.send_header("Content-Type", converted_content_type or "application/json")
+            self.add_cors_headers()
+            self.end_headers()
+            self.wfile.write(converted_body)
+            self.wfile.flush()
         self.log_upstream_error(status, protocol, payload, bytes(response_body), original_model)
         self.record_usage(api_key, protocol, bytes(response_body), content_type, status, usage_context)
 
@@ -1351,7 +3378,8 @@ class ApiRelayHandler(BaseHTTPRequestHandler):
             return
 
         config = self.config
-        protocol = request_protocol(self.path)
+        incoming_format = request_format(self.path)
+        upstream_format = incoming_format
         body = self.read_body()
         payload = None
         if body:
@@ -1364,24 +3392,50 @@ class ApiRelayHandler(BaseHTTPRequestHandler):
         try:
             original_model = payload.get("model") if isinstance(payload, dict) else None
             model_route = config["models"].get(original_model) if original_model else None
-            provider_name, provider, upstream_model = self.resolve_route(config, payload or {}, protocol)
+            provider_name, provider, upstream_model = self.resolve_route(config, payload or {}, incoming_format)
+            upstream_format = provider.get("type", "openai")
+            converting = incoming_format != upstream_format
+            streaming_conversion = None
             usage_context = {
                 "model_alias": original_model or "",
                 "upstream_model": upstream_model or "",
                 "provider": provider_name,
-                "provider_type": provider.get("type", "openai"),
+                "provider_type": upstream_format,
                 "provider_base_url": provider.get("base_url", ""),
+                "incoming_format": incoming_format,
+                "upstream_format": upstream_format,
             }
-            if isinstance(payload, dict) and payload.get("model") and upstream_model:
+            if isinstance(payload, dict):
                 payload = dict(payload)
-                payload["model"] = upstream_model
+                if payload.get("model") and upstream_model:
+                    payload["model"] = upstream_model
+                # Capture the client's streaming intent before conversion overwrites it.
+                client_streaming = bool(payload.get("stream"))
+                if converting:
+                    payload = convert_request_payload(payload, incoming_format, upstream_format)
                 apply_model_request_settings(payload, model_route)
+                normalize_minimax_thinking(payload, provider, model_route)
+                # Streaming conversion is supported for selected directions over
+                # curl. Keep stream=true upstream so we get real SSE chunks to
+                # translate; otherwise force non-streaming.
+                if converting and client_streaming and provider.get("transport") == "curl":
+                    if incoming_format == "responses" and upstream_format == "openai":
+                        streaming_conversion = "chat_to_responses"
+                    elif incoming_format == "anthropic" and upstream_format == "openai":
+                        streaming_conversion = "chat_to_anthropic"
+                    elif incoming_format == "openai" and upstream_format == "anthropic":
+                        streaming_conversion = "anthropic_to_openai"
+                if converting and not streaming_conversion:
+                    payload["stream"] = False
+                elif streaming_conversion:
+                    payload["stream"] = True
                 body = json_bytes(payload)
 
-            target_url = target_url_for(provider["base_url"], self.path)
-            headers = self.build_upstream_headers(provider, body, protocol)
+            upstream_path = upstream_path_for_format(self.path, upstream_format, converting)
+            target_url = target_url_for(provider["base_url"], upstream_path)
+            headers = self.build_upstream_headers(provider, body, upstream_format)
             if provider.get("transport") == "curl":
-                self.proxy_with_curl(target_url, headers, body, self.command, api_key, protocol, payload, usage_context, original_model)
+                self.proxy_with_curl(target_url, headers, body, self.command, api_key, upstream_format, payload, usage_context, original_model, incoming_format, streaming_conversion=streaming_conversion)
                 return
 
             request = urllib.request.Request(
@@ -1395,23 +3449,42 @@ class ApiRelayHandler(BaseHTTPRequestHandler):
             with opener.open(request, timeout=self.server.upstream_timeout) as response:
                 content_type = response.headers.get("Content-Type", "")
                 response_body = bytearray()
-                self.send_response(response.status)
-                for name, value in response.headers.items():
-                    lower = name.lower()
-                    if lower in HOP_BY_HOP_HEADERS or lower == "content-length":
-                        continue
-                    self.send_header(name, value)
-                self.add_cors_headers()
-                self.end_headers()
-                while True:
-                    chunk = response.read(64 * 1024)
-                    if not chunk:
-                        break
-                    response_body.extend(chunk)
-                    self.wfile.write(chunk)
+                if converting:
+                    while True:
+                        chunk = response.read(64 * 1024)
+                        if not chunk:
+                            break
+                        response_body.extend(chunk)
+                    converted_body, converted_content_type = maybe_convert_response_body(bytes(response_body), content_type, response.status, upstream_format, incoming_format)
+                    self.send_response(response.status)
+                    for name, value in response.headers.items():
+                        lower = name.lower()
+                        if lower in HOP_BY_HOP_HEADERS or lower in {"content-length", "content-type"}:
+                            continue
+                        self.send_header(name, value)
+                    self.send_header("Content-Type", converted_content_type or "application/json")
+                    self.add_cors_headers()
+                    self.end_headers()
+                    self.wfile.write(converted_body)
                     self.wfile.flush()
-                self.log_upstream_error(response.status, protocol, payload, bytes(response_body), original_model)
-                self.record_usage(api_key, protocol, bytes(response_body), content_type, response.status, usage_context)
+                else:
+                    self.send_response(response.status)
+                    for name, value in response.headers.items():
+                        lower = name.lower()
+                        if lower in HOP_BY_HOP_HEADERS or lower == "content-length":
+                            continue
+                        self.send_header(name, value)
+                    self.add_cors_headers()
+                    self.end_headers()
+                    while True:
+                        chunk = response.read(64 * 1024)
+                        if not chunk:
+                            break
+                        response_body.extend(chunk)
+                        self.wfile.write(chunk)
+                        self.wfile.flush()
+                self.log_upstream_error(response.status, upstream_format, payload, bytes(response_body), original_model)
+                self.record_usage(api_key, upstream_format, bytes(response_body), content_type, response.status, usage_context)
         except urllib.error.HTTPError as error:
             content_type = error.headers.get("Content-Type", "")
             response_body = bytearray()
@@ -1428,13 +3501,21 @@ class ApiRelayHandler(BaseHTTPRequestHandler):
                 if not chunk:
                     break
                 response_body.extend(chunk)
-                self.wfile.write(chunk)
-                self.wfile.flush()
-            self.log_upstream_error(error.code, protocol, payload, bytes(response_body), original_model)
-            self.record_usage(api_key, protocol, bytes(response_body), content_type, error.code, usage_context)
+                try:
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    raise _StreamClientDisconnected()
+            self.log_upstream_error(error.code, upstream_format, payload, bytes(response_body), original_model)
+            self.record_usage(api_key, upstream_format, bytes(response_body), content_type, error.code, usage_context)
+        except _StreamClientDisconnected:
+            return
         except Exception as error:
             traceback.print_exc()
-            self.send_json(502, {"error": {"message": str(error)}})
+            try:
+                self.send_json(502, {"error": {"message": str(error)}})
+            except (BrokenPipeError, ConnectionResetError):
+                return
 
 
 def main():

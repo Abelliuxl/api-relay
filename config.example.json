@@ -27,6 +27,14 @@
       "api_key": "replace-with-anthropic-upstream-key",
       "headers": {}
     },
+    "responses_primary": {
+      "preset": "custom",
+      "type": "responses",
+      "transport": "urllib",
+      "base_url": "https://api.openai.com/v1",
+      "api_key": "replace-with-openai-responses-upstream-key",
+      "headers": {}
+    },
     "opencode-go": {
       "preset": "opencode-go",
       "type": "openai",
