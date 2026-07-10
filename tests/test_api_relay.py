@@ -15,6 +15,7 @@ from api_relay import (
     convert_request_payload,
     convert_response_payload,
     normalize_config,
+    normalize_minimax_thinking,
     parse_curl_response,
     target_url_for,
 )
@@ -432,6 +433,11 @@ class ApiRelayTests(unittest.TestCase):
             self.assertIn("开（发 on）", html)
             self.assertIn("关（发 off）", html)
             self.assertIn("data-provider-row", html)
+            self.assertIn('<option value="minimax">Minimax</option>', html)
+            self.assertIn('data-provider-field="preset">', html)
+            self.assertIn("const adminUrl = (path) =>", html)
+            self.assertIn("const adminAuthHeaders =", html)
+            self.assertIn("const adminFetch = (path, options = {})", html)
             self.assertIn('<details class="row config-row model-row"', html)
             self.assertIn('<details class="row config-row provider-row"', html)
             self.assertIn("<summary>", html)
@@ -478,6 +484,38 @@ class ApiRelayTests(unittest.TestCase):
             }
         })
         self.assertEqual(payload, {"model": "real-model", "messages": []})
+
+    def test_minimax_template_normalizes_thinking_type(self):
+        payload = {"thinking": {"type": "enabled"}}
+        normalize_minimax_thinking(payload, {"preset": "minimax"}, {"think": {"mode": "default"}})
+        self.assertEqual(payload["thinking"]["type"], "adaptive")
+
+        payload = {"thinking": {"type": "anything-else"}}
+        normalize_minimax_thinking(payload, {"base_url": "https://api.minimaxi.com/v1"}, {"think": {"mode": "default"}})
+        self.assertEqual(payload["thinking"]["type"], "adaptive")
+
+        payload = {"thinking": {"type": "off"}}
+        normalize_minimax_thinking(payload, {"preset": "minimax"}, {"think": {"mode": "default"}})
+        self.assertEqual(payload["thinking"]["type"], "disabled")
+
+        payload = {"thinking": {"type": "enabled"}}
+        normalize_minimax_thinking(payload, {"preset": "custom", "base_url": "https://example.com/v1"}, {"think": {"mode": "default"}})
+        self.assertEqual(payload["thinking"]["type"], "enabled")
+
+        payload = {"thinking": {"type": "enabled"}, "think": "on"}
+        normalize_minimax_thinking(payload, {"preset": "minimax"}, {"think": {"mode": "off"}})
+        self.assertEqual(payload["thinking"]["type"], "disabled")
+        self.assertNotIn("think", payload)
+
+        payload = {"thinking": {"type": "disabled"}}
+        normalize_minimax_thinking(payload, {"preset": "minimax"}, {"think": {"mode": "on"}})
+        self.assertEqual(payload["thinking"]["type"], "adaptive")
+
+        payload = {"reasoning_effort": "high"}
+        normalize_minimax_thinking(payload, {"preset": "minimax"}, {"think": {"mode": "default"}})
+        self.assertEqual(payload["thinking"]["type"], "adaptive")
+        self.assertNotIn("reasoning_effort", payload)
+
 
     def test_model_think_off_sends_off_without_effort(self):
         payload = {"model": "real-model", "messages": []}

@@ -529,6 +529,7 @@ ADMIN_HTML = r"""<!doctype html>
             <select id="providerPreset" style="max-width:260px">
               <option value="custom">自定义</option>
               <option value="opencode-go">opencode go</option>
+              <option value="minimax">Minimax</option>
             </select>
             <button id="addProvider">新增上游</button>
           </div>
@@ -591,6 +592,23 @@ ADMIN_HTML = r"""<!doctype html>
     let activeModelNameInput = null;
     const removedModelNamePresets = new Set();
     const ADMIN_BASE = location.pathname.endsWith('/') ? location.pathname.slice(0, -1) : location.pathname;
+    // A page opened as http://user:password@host/admin cannot use relative
+    // fetch URLs in Chromium: the inherited document URL contains credentials.
+    // Build credential-free absolute URLs while keeping the configured prefix.
+    const adminUrl = (path) => `${location.origin}${ADMIN_BASE}${path}`;
+    const adminAuthHeaders = (() => {
+      try {
+        const pageUrl = new URL(document.URL);
+        if (!pageUrl.username && !pageUrl.password) return {};
+        return { Authorization: `Basic ${btoa(`${decodeURIComponent(pageUrl.username)}:${decodeURIComponent(pageUrl.password)}`)}` };
+      } catch (_) {
+        return {};
+      }
+    })();
+    const adminFetch = (path, options = {}) => fetch(adminUrl(path), {
+      ...options,
+      headers: { ...adminAuthHeaders, ...(options.headers || {}) }
+    });
     const $ = (id) => document.getElementById(id);
     const PUBLIC_BASE = ADMIN_BASE.endsWith('/admin') ? ADMIN_BASE.slice(0, -6) : ADMIN_BASE;
     $('openaiBaseUrl').textContent = `${location.origin}${PUBLIC_BASE}/v1`;
@@ -611,6 +629,17 @@ ADMIN_HTML = r"""<!doctype html>
           type: 'openai',
           transport: 'curl',
           base_url: 'https://opencode.ai/zen/go/v1',
+          api_key: '',
+          headers: {}
+        }
+      },
+      minimax: {
+        name: () => 'Minimax',
+        provider: {
+          preset: 'minimax',
+          type: 'openai',
+          transport: 'curl',
+          base_url: 'https://api.minimaxi.com/v1',
           api_key: '',
           headers: {}
         }
@@ -639,6 +668,10 @@ ADMIN_HTML = r"""<!doctype html>
     }
     function providerOptions(selected) {
       return Object.keys(config.providers || {}).sort().map(name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(name)}</option>`).join('');
+    }
+    function providerPresetOptions(selected) {
+      const values = [...new Set(['custom', ...Object.keys(PROVIDER_PRESETS), selected].filter(Boolean))].sort();
+      return values.map(value => `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(value)}</option>`).join('');
     }
     function modelNamePresets() {
       return [...new Set(config.model_name_presets || [])].sort();
@@ -710,7 +743,7 @@ ADMIN_HTML = r"""<!doctype html>
             <div class="span-2"><label>名称</label><input data-provider-field="name" value="${esc(name)}"></div>
             <div class="span-2"><label>协议</label><select data-provider-field="type"><option value="openai" ${p.type !== 'anthropic' && p.type !== 'responses' ? 'selected' : ''}>OpenAI compatible</option><option value="anthropic" ${p.type === 'anthropic' ? 'selected' : ''}>Anthropic</option><option value="responses" ${p.type === 'responses' ? 'selected' : ''}>OpenAI Responses</option></select></div>
             <div class="span-2"><label>Transport</label><select data-provider-field="transport"><option value="urllib" ${p.transport !== 'curl' ? 'selected' : ''}>urllib</option><option value="curl" ${p.transport === 'curl' ? 'selected' : ''}>curl</option></select></div>
-            <div class="span-2"><label>Preset</label><input data-provider-field="preset" value="${esc(p.preset || 'custom')}"></div>
+            <div class="span-2"><label>Preset</label><select data-provider-field="preset">${providerPresetOptions(p.preset || 'custom')}</select></div>
             <div class="span-3"><label>Base URL</label><input data-provider-field="base_url" value="${esc(p.base_url || '')}" placeholder="https://api.example.com/v1"></div>
             <div class="span-3"><label>上游 API key</label><input data-provider-field="api_key" value="${esc(p.api_key || '')}"></div>
             <div class="span-12"><label>额外 Headers JSON</label><textarea data-provider-field="headers">${esc(JSON.stringify(p.headers || {}, null, 2))}</textarea></div>
@@ -843,7 +876,7 @@ ADMIN_HTML = r"""<!doctype html>
       if (!$('usageView').hidden) renderUsage();
     }
     async function loadConfig() {
-      const res = await fetch(`${ADMIN_BASE}/config`);
+      const res = await adminFetch('/config');
       if (!res.ok) throw new Error(await res.text());
       config = await res.json();
       render();
@@ -907,7 +940,7 @@ ADMIN_HTML = r"""<!doctype html>
     async function saveConfig() {
       try {
         const next = collectConfig();
-        const res = await fetch(`${ADMIN_BASE}/config`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(next) });
+        const res = await adminFetch('/config', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(next) });
         if (!res.ok) throw new Error(await res.text());
         config = await res.json();
         render();
@@ -928,7 +961,7 @@ ADMIN_HTML = r"""<!doctype html>
     $('showUsage').onclick = () => showView('usage');
     $('addKey').onclick = async () => {
       const name = $('newKeyName').value.trim() || '未命名';
-      const res = await fetch(`${ADMIN_BASE}/api-keys`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name}) });
+      const res = await adminFetch('/api-keys', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name}) });
       if (!res.ok) return setStatus('新建失败：' + await res.text(), 'danger-text');
       config = await res.json(); $('newKeyName').value = ''; render(); setStatus('新 key 已创建。', 'ok');
     };
@@ -963,7 +996,7 @@ ADMIN_HTML = r"""<!doctype html>
       const provider = event.target.dataset.deleteProvider;
       const model = event.target.dataset.deleteModel;
       if (key && confirm('删除这个 API key？')) {
-        const res = await fetch(`${ADMIN_BASE}/api-keys/delete`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({key}) });
+        const res = await adminFetch('/api-keys/delete', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({key}) });
         config = await res.json(); render(); setStatus('已删除 key。', 'ok');
       }
       if (provider && confirm('删除这个上游？')) { delete config.providers[provider]; render(); }
@@ -1370,6 +1403,54 @@ def apply_model_request_settings(payload, model_route):
     if not effort_field or not effort:
         return
     set_payload_field(payload, effort_field, effort)
+
+
+def normalize_minimax_thinking(payload, provider, model_route=None):
+    """Apply the Minimax preset after generic model think settings."""
+    if not isinstance(payload, dict) or not isinstance(provider, dict):
+        return
+    preset = str(provider.get("preset") or "").strip().lower()
+    base_url = str(provider.get("base_url") or "").strip().lower()
+    if preset != "minimax" and "api.minimaxi.com" not in base_url:
+        return
+    think = model_route.get("think") if isinstance(model_route, dict) and isinstance(model_route.get("think"), dict) else {}
+    mode = str(think.get("mode") or "").strip().lower()
+    if mode not in {"default", "on", "off"}:
+        mode = "on" if think.get("enabled") is True else "default"
+
+    thinking = payload.get("thinking")
+    client_value = None
+    if isinstance(thinking, dict) and "type" in thinking:
+        client_value = thinking.get("type")
+    elif isinstance(thinking, dict) and any(key in thinking for key in ("effort", "budget")):
+        client_value = "adaptive"
+    elif "think" in payload:
+        client_value = payload.get("think")
+    elif "enable_thinking" in payload:
+        client_value = payload.get("enable_thinking")
+    elif str(payload.get("reasoning_effort") or "").strip():
+        client_value = "adaptive"
+
+    if mode == "on":
+        target = "adaptive"
+    elif mode == "off":
+        target = "disabled"
+    elif client_value is not None:
+        value = str(client_value or "").strip().lower()
+        target = "disabled" if value in {"disabled", "disable", "off", "false"} else "adaptive"
+    else:
+        return
+
+    if not isinstance(thinking, dict):
+        thinking = {}
+        payload["thinking"] = thinking
+    thinking["type"] = target
+    thinking.pop("effort", None)
+    thinking.pop("budget", None)
+    # These generic switch fields are replaced by MiniMax's thinking.type.
+    payload.pop("think", None)
+    payload.pop("enable_thinking", None)
+    payload.pop("reasoning_effort", None)
 
 
 def stringify_content(content):
@@ -3333,6 +3414,7 @@ class ApiRelayHandler(BaseHTTPRequestHandler):
                 if converting:
                     payload = convert_request_payload(payload, incoming_format, upstream_format)
                 apply_model_request_settings(payload, model_route)
+                normalize_minimax_thinking(payload, provider, model_route)
                 # Streaming conversion is supported for selected directions over
                 # curl. Keep stream=true upstream so we get real SSE chunks to
                 # translate; otherwise force non-streaming.
